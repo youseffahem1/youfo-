@@ -1,5 +1,6 @@
 export type Locale = "en" | "ar";
 export type Theme = "dark" | "light";
+export type StudentGender = "male" | "female";
 export type AppView = "landing" | "onboarding" | "dashboard" | "workspace";
 
 export type LearningStyleId = "visual" | "applied" | "story" | "structured";
@@ -69,7 +70,7 @@ export interface ConceptNode {
   label: LocalizedText;
   role: LocalizedText;
   summary: LocalizedText;
-  x: number; // percentage 0-100 on 800x440 viewBox
+  x: number;
   y: number;
   tier: "root" | "core" | "leaf";
   connections: string[];
@@ -126,4 +127,11 @@ export interface LearningDNAProfile {
   dominant: LearningStyleId;
   scores: Record<LearningStyleId, number>;
   completedAt: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  timestamp: string;
 }

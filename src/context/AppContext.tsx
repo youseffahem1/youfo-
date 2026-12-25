@@ -2,12 +2,14 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { INITIAL_LECTURES, SAMPLE_UPLOAD_LECTURE } from "@/lib/data";
+import { detectGenderFromName } from "@/lib/gender";
 import type {
   AppView,
   LearningDNAProfile,
   LearningStyleId,
   Lecture,
   Locale,
+  StudentGender,
   Theme,
   WorkspaceTabId,
 } from "@/lib/types";
@@ -22,6 +24,10 @@ interface AppContextValue {
   toggleTheme: () => void;
   view: AppView;
   setView: (view: AppView) => void;
+  studentName: string;
+  setStudentName: (name: string) => void;
+  studentGender: StudentGender;
+  setStudentGender: (gender: StudentGender) => void;
   dna: LearningDNAProfile | null;
   saveDna: (scores: Record<LearningStyleId, number>, dominant: LearningStyleId) => void;
   lectures: Lecture[];
@@ -45,16 +51,17 @@ const STYLE_TO_TAB: Record<LearningStyleId, WorkspaceTabId> = {
 };
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
+  const [locale, setLocaleState] = useState<Locale>("ar");
   const [theme, setThemeState] = useState<Theme>("dark");
   const [view, setView] = useState<AppView>("landing");
+  const [studentName, setStudentNameState] = useState<string>("");
+  const [studentGender, setStudentGenderState] = useState<StudentGender>("male");
   const [dna, setDna] = useState<LearningDNAProfile | null>(null);
   const [lectures, setLectures] = useState<Lecture[]>(INITIAL_LECTURES);
   const [activeLectureId, setActiveLectureId] = useState<string>(INITIAL_LECTURES[0].id);
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTabId>("notes");
   const [streakDays] = useState<number>(14);
 
-  // Hydrate persisted preferences safely on client
   useEffect(() => {
     try {
       const savedTheme = window.localStorage.getItem("noor-theme") as Theme | null;
@@ -69,16 +76,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setLocaleState(savedLocale);
       }
 
+      const savedName = window.localStorage.getItem("noor-student-name");
+      if (savedName) {
+        setStudentNameState(savedName);
+      }
+
+      const savedGender = window.localStorage.getItem("youfo-student-gender") as StudentGender | null;
+      if (savedGender === "male" || savedGender === "female") {
+        setStudentGenderState(savedGender);
+      } else if (savedName) {
+        setStudentGenderState(detectGenderFromName(savedName));
+      }
+
       const savedDna = window.localStorage.getItem("noor-dna");
       if (savedDna) {
         setDna(JSON.parse(savedDna) as LearningDNAProfile);
       }
     } catch {
-      // Ignore storage access errors in restricted modes
+      // Ignore storage access errors
     }
   }, []);
 
-  // Apply theme class & smooth color transition to root element
   useEffect(() => {
     const root = document.documentElement;
     if (theme === "dark") {
@@ -93,7 +111,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [theme]);
 
-  // Apply true bilingual RTL/LTR direction and lang attribute
   useEffect(() => {
     const root = document.documentElement;
     root.dir = locale === "ar" ? "rtl" : "ltr";
@@ -116,6 +133,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     () => setThemeState((prev) => (prev === "dark" ? "light" : "dark")),
     []
   );
+
+  const setStudentName = useCallback((name: string) => {
+    const trimmed = name.trim();
+    setStudentNameState(trimmed);
+    const detected = detectGenderFromName(trimmed);
+    setStudentGenderState(detected);
+    try {
+      window.localStorage.setItem("noor-student-name", trimmed);
+      window.localStorage.setItem("youfo-student-gender", detected);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  const setStudentGender = useCallback((gender: StudentGender) => {
+    setStudentGenderState(gender);
+    try {
+      window.localStorage.setItem("youfo-student-gender", gender);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   const saveDna = useCallback(
     (scores: Record<LearningStyleId, number>, dominant: LearningStyleId) => {
@@ -151,7 +190,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const addUploadedLecture = useCallback(
     (fileName?: string, fileType: "PDF" | "PPTX" | "MP4" = "PDF"): Lecture => {
       const cleanName = fileName
-        ? fileName.replace(/\.(pdf|pptx|ppt|mp4|mov)$/i, "").replace(/[_-]+/g, " ").trim()
+        ? fileName.replace(/\.(pdf|pptx|ppt|mp4|mov|webm)$/i, "").replace(/[_-]+/g, " ").trim()
         : null;
 
       const created: Lecture = cleanName
@@ -160,15 +199,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             id: `lec-upload-${Date.now()}`,
             title: {
               en: cleanName,
-              ar: `${cleanName} (ملف مرفوع)`,
+              ar: `${cleanName} (ملفك المرفوع)`,
             },
             sourceType: fileType,
-            lastStudied: { en: "Just now", ar: "الآن" },
+            lastStudied: { en: "Just now", ar: "الحين" },
           }
         : {
             ...SAMPLE_UPLOAD_LECTURE,
             id: `lec-quantum-${Date.now()}`,
-            lastStudied: { en: "Just now", ar: "الآن" },
+            lastStudied: { en: "Just now", ar: "الحين" },
           };
 
       setLectures((prev) => [created, ...prev]);
@@ -204,6 +243,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       toggleTheme,
       view,
       setView,
+      studentName,
+      setStudentName,
+      studentGender,
+      setStudentGender,
       dna,
       saveDna,
       lectures,
@@ -224,6 +267,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setTheme,
       toggleTheme,
       view,
+      studentName,
+      setStudentName,
+      studentGender,
+      setStudentGender,
       dna,
       saveDna,
       lectures,

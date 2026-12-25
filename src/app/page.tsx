@@ -11,6 +11,7 @@ import { HeroLanding } from "@/components/HeroLanding";
 import { OnboardingQuiz } from "@/components/OnboardingQuiz";
 import { CommandDashboard } from "@/components/CommandDashboard";
 import { StudyWorkspace } from "@/components/StudyWorkspace";
+import { FloatingMascotBuddy } from "@/components/FloatingMascotBuddy";
 
 export default function HomePage() {
   const { view, locale } = useApp();
@@ -46,6 +47,8 @@ export default function HomePage() {
           </div>
         </footer>
       )}
+
+      {view !== "onboarding" && <FloatingMascotBuddy />}
     </div>
   );
 }

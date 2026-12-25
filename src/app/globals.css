@@ -41,6 +41,8 @@ html.dark {
     background-color: var(--bg-base);
     color: var(--fg-primary);
     scroll-behavior: smooth;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
     transition: background-color 200ms ease, color 200ms ease;
   }
 
@@ -49,7 +51,34 @@ html.dark {
     color: var(--fg-primary);
     font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
     line-height: 1.6;
+    overflow-x: clip;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
     transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  /* Silky subtle scrollbars across all devices */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--accent-indigo);
   }
 
   html[dir="rtl"] body {

@@ -5,10 +5,14 @@ import { motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Clock,
   FileText,
   Flame,
+  HelpCircle,
+  Layers,
   Presentation,
+  Search,
   Sparkles,
   UploadCloud,
   Video,
@@ -16,13 +20,17 @@ import {
 import { useApp } from "@/context/AppContext";
 import { getCopy } from "@/lib/copy";
 import { LEARNING_STYLES, WEEKLY_ACTIVITY } from "@/lib/data";
+import { pickGender } from "@/lib/gender";
 import { EASE_OUT_EXPO } from "@/lib/motion";
 import { ProcessingPipeline } from "./ProcessingPipeline";
+import { InteractiveMascot } from "./InteractiveMascot";
 
 export function CommandDashboard() {
   const {
     locale,
     dir,
+    studentName,
+    studentGender,
     dna,
     setView,
     lectures,
@@ -36,10 +44,53 @@ export function CommandDashboard() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [pipelineOpen, setPipelineOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<"all" | "tech" | "life" | "story">("all");
   const [pendingFile, setPendingFile] = useState<{
     name: string;
     type: "PDF" | "PPTX" | "MP4";
   }>({ name: "Quantum_Computing_Intro.pdf", type: "PDF" });
+
+  const filteredLectures = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return lectures.filter((lec) => {
+      const isStory = lec.id.startsWith("story-") || lec.subject.en.toLowerCase().includes("story");
+      const isTech =
+        lec.subject.en.includes("Machine") ||
+        lec.subject.en.includes("Cyber") ||
+        lec.subject.en.includes("Quantum") ||
+        lec.subject.en.includes("Design");
+      const isLife =
+        lec.subject.en.includes("Finance") ||
+        lec.subject.en.includes("Strategy") ||
+        lec.subject.en.includes("Cognitive") ||
+        lec.subject.en.includes("Study Skills") ||
+        lec.subject.en.includes("Communication");
+
+      const matchesCat =
+        category === "all" ||
+        (category === "story" && isStory) ||
+        (category === "tech" && isTech && !isStory) ||
+        (category === "life" && isLife && !isStory);
+
+      if (!matchesCat) return false;
+      if (!q) return true;
+      return (
+        lec.title.ar.toLowerCase().includes(q) ||
+        lec.title.en.toLowerCase().includes(q) ||
+        lec.subject.ar.toLowerCase().includes(q) ||
+        lec.subject.en.toLowerCase().includes(q) ||
+        lec.subtitle.ar.toLowerCase().includes(q)
+      );
+    });
+  }, [lectures, query, category]);
+
+  const categories = [
+    { id: "all" as const, label: locale === "ar" ? "الكل" : "All" },
+    { id: "tech" as const, label: locale === "ar" ? "تقنية وتصميم" : "Tech & Design" },
+    { id: "life" as const, label: locale === "ar" ? "حياة وفلوس" : "Life & Strategy" },
+    { id: "story" as const, label: locale === "ar" ? "روايات تعليمية" : "Stories" },
+  ];
 
   const overallMastery = useMemo(() => {
     if (lectures.length === 0) return 0;
@@ -105,16 +156,39 @@ export function CommandDashboard() {
         transition={{ duration: 0.38, ease: EASE_OUT_EXPO }}
         className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4"
       >
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-indigo-500 dark:text-indigo-400">
-            {t.dashboard.eyebrow}
-          </p>
-          <h1 className="mt-1 font-display text-2xl sm:text-4xl font-bold text-[var(--fg-primary)]">
-            {t.dashboard.greeting}
-          </h1>
-          <p className="mt-1.5 text-sm text-[var(--fg-secondary)]">
-            {t.dashboard.subtitle}
-          </p>
+        <div className="flex items-center gap-4">
+          <div className="hidden sm:block shrink-0">
+            <InteractiveMascot
+              id={studentGender === "female" ? "sara" : "fahad"}
+              size="sm"
+              showBubble={false}
+            />
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-indigo-500 dark:text-indigo-400">
+              {t.dashboard.eyebrow}
+            </p>
+            <h1 className="mt-1 font-display text-2xl sm:text-4xl font-bold text-[var(--fg-primary)]">
+              {studentName
+                ? locale === "ar"
+                  ? pickGender(
+                      studentGender,
+                      `هلا ${studentName}، جاهز تفرم محاضرة اليوم؟`,
+                      `هلا ${studentName}، جاهزة تفرمين محاضرة اليوم؟`
+                    )
+                  : `${t.dashboard.greeting}, ${studentName}`
+                : locale === "ar"
+                  ? pickGender(
+                      studentGender,
+                      `جاهز تفرم محاضرة اليوم؟`,
+                      `جاهزة تفرمين محاضرة اليوم؟`
+                    )
+                  : `${t.dashboard.greeting}?`}
+            </h1>
+            <p className="mt-1.5 text-sm text-[var(--fg-secondary)]">
+              {t.dashboard.subtitle}
+            </p>
+          </div>
         </div>
 
         <button
@@ -380,85 +454,138 @@ export function CommandDashboard() {
           </div>
         </motion.div>
 
-        {/* Card 5: Recent Lectures Library */}
+        {/* Card 5: Clean, Filterable Lecture Library Grid */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, delay: 0.18, ease: EASE_OUT_EXPO }}
           className="surface-card md:col-span-8 rounded-3xl p-5 sm:p-6"
         >
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <h2 className="font-display text-lg font-bold text-[var(--fg-primary)]">
-              {t.dashboard.recentTitle}
-            </h2>
-            <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--fg-secondary)] tabular-nums">
-              {lectures.length} {t.dashboard.recentCount}
-            </span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-2.5">
+              <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--fg-primary)]">
+                {t.dashboard.recentTitle}
+              </h2>
+              <span className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--fg-secondary)] tabular-nums">
+                {filteredLectures.length} {t.dashboard.recentCount}
+              </span>
+            </div>
+
+            {/* Search input */}
+            <div className="relative w-full sm:w-56">
+              <Search className="pointer-events-none absolute top-1/2 start-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-muted)]" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={locale === "ar" ? "دوّر عن محاضرة..." : "Search lectures..."}
+                className="h-9 w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] ps-9 pe-3 text-xs text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
           </div>
 
-          <div className="space-y-3">
-            {lectures.map((lec) => {
-              const Icon =
-                lec.sourceType === "PPTX"
-                  ? Presentation
-                  : lec.sourceType === "MP4"
-                    ? Video
-                    : FileText;
-
+          {/* Category filter pills */}
+          <div className="mb-5 flex gap-1.5 overflow-x-auto pb-1">
+            {categories.map((cat) => {
+              const active = category === cat.id;
               return (
                 <button
-                  key={lec.id}
+                  key={cat.id}
                   type="button"
-                  onClick={() => openLecture(lec.id)}
-                  className="group flex w-full flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4 text-start hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)] transition-all"
+                  onClick={() => setCategory(cat.id)}
+                  className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "border-indigo-500 bg-indigo-500/15 text-indigo-600 dark:text-indigo-300"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+                  }`}
                 >
-                  <div className="flex items-start gap-3.5 min-w-0">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-indigo-500 dark:text-indigo-400">
-                      <Icon className="h-4.5 w-4.5" />
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-indigo-500 dark:text-indigo-400">
+                  {cat.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {filteredLectures.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[var(--border-hairline)] bg-[var(--bg-subtle)] py-10 text-center text-xs sm:text-sm text-[var(--fg-muted)]">
+              {locale === "ar"
+                ? "ما لقينا محاضرة بهالاسم — جرّب كلمة ثانية!"
+                : "No lectures match that search yet."}
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {filteredLectures.map((lec) => {
+                const isStory = lec.id.startsWith("story-");
+                const Icon = isStory
+                  ? BookOpen
+                  : lec.sourceType === "PPTX"
+                    ? Presentation
+                    : lec.sourceType === "MP4"
+                      ? Video
+                      : FileText;
+
+                return (
+                  <button
+                    key={lec.id}
+                    type="button"
+                    onClick={() => openLecture(lec.id)}
+                    className="group flex h-full flex-col justify-between gap-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4 text-start hover:border-indigo-500/50 hover:bg-[var(--bg-surface)] transition-all"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                            isStory
+                              ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                              : "bg-indigo-500/12 text-indigo-600 dark:text-indigo-300"
+                          }`}
+                        >
+                          <Icon className="h-3 w-3" />
                           {lec.subject[locale]}
-                        </span>
-                        <span className="text-[10px] text-[var(--fg-muted)]">
-                          • {lec.sourceType}
                         </span>
                         <span className="inline-flex items-center gap-1 text-[10px] text-[var(--fg-muted)]">
                           <Clock className="h-2.5 w-2.5" />
                           {lec.lastStudied[locale]}
                         </span>
                       </div>
-                      <h3 className="mt-0.5 truncate font-display text-sm sm:text-[15px] font-semibold text-[var(--fg-primary)]">
+
+                      <h3 className="mt-3 font-display text-sm sm:text-[15px] font-bold leading-snug text-[var(--fg-primary)] line-clamp-2">
                         {lec.title[locale]}
                       </h3>
-                      <p className="mt-0.5 truncate text-xs text-[var(--fg-secondary)]">
+                      <p className="mt-1 text-xs text-[var(--fg-secondary)] line-clamp-2">
                         {lec.subtitle[locale]}
                       </p>
                     </div>
-                  </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                    <div className="w-24">
-                      <div className="flex items-center justify-between text-[10px] text-[var(--fg-muted)] mb-1">
-                        <span>{t.dashboard.masteredLabel}</span>
-                        <span className="font-mono font-semibold text-[var(--fg-primary)] tabular-nums">
+                    <div className="space-y-3 pt-3 border-t border-[var(--border-hairline)]">
+                      <div className="flex flex-wrap items-center gap-2 text-[10px] font-medium text-[var(--fg-muted)]">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-surface)] px-2 py-0.5 border border-[var(--border-hairline)]">
+                          <Layers className="h-2.5 w-2.5" />
+                          {lec.flashcards.length} {locale === "ar" ? "بطاقة" : "cards"}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-surface)] px-2 py-0.5 border border-[var(--border-hairline)]">
+                          <HelpCircle className="h-2.5 w-2.5" />
+                          {lec.quiz.length} {locale === "ar" ? "سؤال" : "quiz"}
+                        </span>
+                        <span className="ms-auto font-mono font-semibold text-[var(--fg-primary)] tabular-nums">
                           {lec.mastery}%
                         </span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
-                        <div
-                          className="h-full rounded-full accent-gradient"
-                          style={{ width: `${lec.mastery}%` }}
-                        />
+
+                      <div className="flex items-center gap-2">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--border-hairline)]">
+                          <div
+                            className="h-full rounded-full accent-gradient"
+                            style={{ width: `${lec.mastery}%` }}
+                          />
+                        </div>
+                        <DirectionalArrow className="h-3.5 w-3.5 text-[var(--fg-muted)] group-hover:text-indigo-500 transition-colors" />
                       </div>
                     </div>
-                    <DirectionalArrow className="h-4 w-4 text-[var(--fg-muted)] group-hover:text-indigo-500 transition-colors" />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </motion.div>
       </div>
 

@@ -25,9 +25,9 @@ const ibmArabic = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "NoorAI / نور — Adaptive Learning OS",
+  title: "يوفو | Youfo — خويّك الذكي للمذاكرة",
   description:
-    "Drop any PDF, slide deck, or recorded lecture. NoorAI decodes your Learning DNA and reshapes complex ideas into notes, concept maps, scenarios, and active recall kits.",
+    "ارفع أي PDF أو سلايدات أو فيديو، ويوفو يحلل طريقتك ويحولها لملاحظات رايقة وخريطة تفاعلية وأمثلة من الواقع وأسئلة متجددة بلهجتنا.",
 };
 
 const THEME_INIT_SCRIPT = `
@@ -36,18 +36,16 @@ const THEME_INIT_SCRIPT = `
     var t = localStorage.getItem('noor-theme');
     if (t === 'light') {
       document.documentElement.classList.remove('dark');
-    } else if (t === 'dark') {
-      document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.add('dark');
     }
     var l = localStorage.getItem('noor-locale');
-    if (l === 'ar') {
-      document.documentElement.dir = 'rtl';
-      document.documentElement.lang = 'ar';
-    } else {
+    if (l === 'en') {
       document.documentElement.dir = 'ltr';
       document.documentElement.lang = 'en';
+    } else {
+      document.documentElement.dir = 'rtl';
+      document.documentElement.lang = 'ar';
     }
   } catch (e) {
     document.documentElement.classList.add('dark');
@@ -62,12 +60,13 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
-      dir="ltr"
+      lang="ar"
+      dir="rtl"
       suppressHydrationWarning
       className={`${plusJakarta.variable} ${inter.variable} ${ibmArabic.variable} dark`}
     >
       <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen antialiased overflow-x-clip">

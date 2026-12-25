@@ -14,12 +14,35 @@ import { useApp } from "@/context/AppContext";
 import { getCopy } from "@/lib/copy";
 import { LEARNING_STYLES, ONBOARDING_QUESTIONS, STYLE_ORDER } from "@/lib/data";
 import { SPRING_LAYOUT } from "@/lib/motion";
-import type { LearningStyleId } from "@/lib/types";
+import { detectGenderFromName, pickGender } from "@/lib/gender";
+import type { LearningStyleId, StudentGender } from "@/lib/types";
+import { InteractiveMascot, type MascotId } from "./InteractiveMascot";
+
+const STYLE_MASCOT: Record<LearningStyleId, MascotId> = {
+  visual: "noor",
+  structured: "noor",
+  story: "sara",
+  applied: "fahad",
+};
 
 export function OnboardingQuiz() {
-  const { locale, dir, setView, saveDna } = useApp();
+  const {
+    locale,
+    dir,
+    setView,
+    studentName,
+    setStudentName,
+    studentGender,
+    setStudentGender,
+    dna,
+    saveDna,
+  } = useApp();
   const t = getCopy(locale);
 
+  const [nameInput, setNameInput] = useState(studentName);
+  const [genderDraft, setGenderDraft] = useState<StudentGender>(studentGender);
+  const [genderManual, setGenderManual] = useState(false);
+  const [nameConfirmed, setNameConfirmed] = useState(Boolean(studentName));
   const [stepIndex, setStepIndex] = useState(0);
   const [answers, setAnswers] = useState<LearningStyleId[]>([]);
   const [result, setResult] = useState<{
@@ -95,9 +118,10 @@ export function OnboardingQuiz() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setView("dashboard");
+        setView(dna ? "dashboard" : "landing");
         return;
       }
+      if (!nameConfirmed) return;
       if (result) {
         if (e.key === "Enter") setView("dashboard");
         return;
@@ -114,7 +138,7 @@ export function OnboardingQuiz() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [currentQ, handleBack, handleSelect, result, setView, stepIndex]);
+  }, [currentQ, dna, handleBack, handleSelect, nameConfirmed, result, setView, stepIndex]);
 
   return (
     <div className="relative z-20 mx-auto flex min-h-[calc(100vh-88px)] max-w-4xl flex-col justify-center px-4 py-10 sm:px-6">
@@ -138,16 +162,17 @@ export function OnboardingQuiz() {
 
         <button
           type="button"
-          onClick={() => setView("dashboard")}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
+          onClick={() => setView(dna ? "dashboard" : "landing")}
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)] active:scale-[0.97]"
+          aria-label={t.onboarding.exit}
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="h-4 w-4" />
           <span>{t.onboarding.exit}</span>
         </button>
       </div>
 
       {/* Progress rail */}
-      {!result && (
+      {!result && nameConfirmed && (
         <div className="mb-8 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)]">
           <motion.div
             className="h-full origin-left rtl:origin-right rounded-full accent-gradient"
@@ -160,7 +185,136 @@ export function OnboardingQuiz() {
 
       {/* Main animated stage */}
       <AnimatePresence mode="wait">
-        {!result ? (
+        {!nameConfirmed ? (
+          <motion.form
+            key="name-step"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (nameInput.trim()) {
+                setStudentName(nameInput);
+                setStudentGender(genderDraft);
+              } else {
+                setStudentGender(genderDraft);
+              }
+              setNameConfirmed(true);
+            }}
+            initial={{ opacity: 0, y: 16, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.985 }}
+            transition={SPRING_LAYOUT}
+            className="surface-glass rounded-3xl p-6 sm:p-10"
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-widest text-indigo-500 dark:text-indigo-400">
+              {t.onboarding.nameStepEyebrow}
+            </div>
+            <h2 className="mt-3 font-display text-2xl sm:text-3xl font-bold leading-snug text-[var(--fg-primary)]">
+              {t.onboarding.nameStepTitle}
+            </h2>
+            <p className="mt-2 text-sm text-[var(--fg-secondary)]">
+              {t.onboarding.nameStepSubtitle}
+            </p>
+
+            <input
+              type="text"
+              value={nameInput}
+              onChange={(e) => {
+                const val = e.target.value;
+                setNameInput(val);
+                if (!genderManual && val.trim()) {
+                  setGenderDraft(detectGenderFromName(val));
+                }
+              }}
+              placeholder={t.onboarding.namePlaceholder}
+              autoFocus
+              className="mt-6 h-12 w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 text-sm sm:text-base text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] focus:border-indigo-500 focus:outline-none"
+            />
+
+            {/* Smart gender detection + 1-tap override */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <img
+                  src={
+                    genderDraft === "female"
+                      ? "/images/mascots/sara-tutor.jpg"
+                      : "/images/mascots/noor-hero.jpg"
+                  }
+                  alt=""
+                  className="h-9 w-9 shrink-0 rounded-full object-cover border border-indigo-400/60"
+                  draggable={false}
+                />
+                <div className="min-w-0 text-xs leading-snug">
+                  <div className="font-semibold text-[var(--fg-primary)] truncate">
+                    {nameInput.trim()
+                      ? locale === "ar"
+                        ? pickGender(
+                            genderDraft,
+                            `هلا والله يا ${nameInput.trim()}! جاهز يا بطل؟`,
+                            `هلا والله يا ${nameInput.trim()}! جاهزة يا بطلة؟`
+                          )
+                        : `Hey ${nameInput.trim()}! Ready to roll?`
+                      : locale === "ar"
+                        ? "اكتب اسمك ويوفو يتعرف عليك تلقائياً ✨"
+                        : "Type your name and Youfo greets you smartly ✨"}
+                  </div>
+                  <div className="text-[10px] text-[var(--fg-muted)]">
+                    {locale === "ar"
+                      ? "تحديد تلقائي ذكي — وتقدر تغيّره بضغطة"
+                      : "Auto-detected — tap anytime to switch"}
+                  </div>
+                </div>
+              </div>
+
+              <div className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGenderDraft("male");
+                    setGenderManual(true);
+                  }}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    genderDraft === "male"
+                      ? "accent-gradient text-white shadow-sm"
+                      : "text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+                  }`}
+                >
+                  {locale === "ar" ? "ولد" : "Male"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGenderDraft("female");
+                    setGenderManual(true);
+                  }}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    genderDraft === "female"
+                      ? "accent-gradient text-white shadow-sm"
+                      : "text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+                  }`}
+                >
+                  {locale === "ar" ? "بنت" : "Female"}
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="submit"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl accent-gradient px-6 text-sm font-semibold text-white shadow-[0_6px_24px_rgba(99,102,241,0.32)] hover:opacity-95"
+              >
+                <span>{t.onboarding.nameContinue}</span>
+                <ForwardIcon className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setView("dashboard")}
+                className="text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+              >
+                {t.onboarding.skipToDashboard}
+              </button>
+            </div>
+          </motion.form>
+        ) : !result ? (
           <motion.div
             key={currentQ.id}
             initial={{ opacity: 0, x: dir === "rtl" ? -24 : 24, scale: 0.985 }}
@@ -186,7 +340,7 @@ export function OnboardingQuiz() {
                     whileHover={{ y: -2 }}
                     whileTap={{ scale: 0.985 }}
                     onClick={() => handleSelect(opt.style)}
-                    className={`group flex flex-col items-start rounded-2xl border p-4 sm:p-5 text-start transition-colors ${
+                    className={`group flex min-h-[48px] flex-col items-start rounded-2xl border p-4 sm:p-5 text-start transition-colors ${
                       isSelected
                         ? "border-indigo-500 bg-indigo-500/10"
                         : "border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
@@ -217,7 +371,7 @@ export function OnboardingQuiz() {
                 type="button"
                 onClick={handleBack}
                 disabled={stepIndex === 0}
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] disabled:opacity-35"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] disabled:opacity-35"
               >
                 <BackIcon className="h-3.5 w-3.5" />
                 <span>{t.onboarding.back}</span>
@@ -230,7 +384,7 @@ export function OnboardingQuiz() {
               <button
                 type="button"
                 onClick={() => setView("dashboard")}
-                className="text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+                className="min-h-[44px] px-2 text-xs font-medium text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
               >
                 {t.onboarding.skipToDashboard}
               </button>
@@ -252,6 +406,23 @@ export function OnboardingQuiz() {
             />
 
             <div className="relative z-10 text-center max-w-2xl mx-auto">
+              <div className="mb-4 flex justify-center">
+                <InteractiveMascot
+                  id={genderDraft === "female" ? "sara" : STYLE_MASCOT[result.dominant]}
+                  size="md"
+                  showBubble
+                  initialQuote={
+                    locale === "ar"
+                      ? pickGender(
+                          genderDraft,
+                          `كفو يا بطل! أسلوبك طلع «${LEARNING_STYLES[result.dominant].shortLabel.ar}» — يوفو جاهز يفصّل لك كل محاضرة! ✨`,
+                          `كفو يا بطلة! أسلوبك طلع «${LEARNING_STYLES[result.dominant].shortLabel.ar}» — يوفو جاهز يفصّل لكِ كل محاضرة! ✨`
+                        )
+                      : `Awesome! You're a ${LEARNING_STYLES[result.dominant].shortLabel.en} learner — Youfo is ready for you! ✨`
+                  }
+                />
+              </div>
+
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-500">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {t.onboarding.revealEyebrow}

@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Loader2, Sparkles } from "lucide-react";
+import { Check, Loader2, Sparkles, X } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { getCopy } from "@/lib/copy";
 import { LEARNING_STYLES } from "@/lib/data";
@@ -24,6 +25,20 @@ export function ProcessingPipeline({
   const { locale, dna } = useApp();
   const t = getCopy(locale);
   const [step, setStep] = useState(0);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
 
   const styleMeta = LEARNING_STYLES[dna?.dominant ?? "visual"];
 
@@ -33,6 +48,11 @@ export function ProcessingPipeline({
       return;
     }
 
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKeyDown);
+
     const timers = [
       window.setTimeout(() => setStep(1), 900),
       window.setTimeout(() => setStep(2), 1850),
@@ -41,17 +61,25 @@ export function ProcessingPipeline({
       window.setTimeout(() => onComplete(), 4400),
     ];
 
-    return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [open, onComplete]);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [open, onComplete, onCancel]);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && step < 4) onCancel();
+          }}
+          className="no-print fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4 backdrop-blur-md"
           role="dialog"
           aria-modal="true"
           aria-label={t.pipeline.title}
@@ -61,27 +89,51 @@ export function ProcessingPipeline({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={SPRING_LAYOUT}
-            className="surface-glass w-full max-w-lg overflow-hidden rounded-3xl p-6 sm:p-8"
+            className="surface-glass max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-3xl p-5 sm:p-8"
           >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-400">
-                  <Sparkles className="h-3 w-3" />
-                  <span>{fileName}</span>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                <motion.div
+                  animate={{ y: [0, -5, 0], rotate: [0, 3, -3, 0] }}
+                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+                  className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border-2 border-indigo-500/60 bg-[#0d0d14] shadow-[0_0_24px_rgba(99,102,241,0.45)]"
+                >
+                  <img
+                    src="/images/mascots/noor-hero.jpg"
+                    alt="Youfo"
+                    className="h-full w-full object-cover"
+                    draggable={false}
+                  />
+                </motion.div>
+                <div className="min-w-0 flex-1">
+                  <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-400">
+                    <Sparkles className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{fileName}</span>
+                  </div>
+                  <h3 className="mt-2 font-display text-base sm:text-xl font-bold text-[var(--fg-primary)]">
+                    {step >= 4 ? t.pipeline.complete : t.pipeline.title}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[var(--fg-secondary)]">
+                    {t.pipeline.subtitle}{" "}
+                    <span
+                      className="font-semibold"
+                      style={{ color: styleMeta.accentHex }}
+                    >
+                      {styleMeta.label[locale]}
+                    </span>
+                  </p>
                 </div>
-                <h3 className="mt-3 font-display text-xl font-bold text-[var(--fg-primary)]">
-                  {step >= 4 ? t.pipeline.complete : t.pipeline.title}
-                </h3>
-                <p className="mt-1 text-xs text-[var(--fg-secondary)]">
-                  {t.pipeline.subtitle}{" "}
-                  <span
-                    className="font-semibold"
-                    style={{ color: styleMeta.accentHex }}
-                  >
-                    {styleMeta.label[locale]}
-                  </span>
-                </p>
               </div>
+              {step < 4 && (
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--fg-muted)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
+                  aria-label={t.pipeline.cancel}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
 
             {/* Smooth progress bar */}
@@ -159,6 +211,7 @@ export function ProcessingPipeline({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
