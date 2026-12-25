@@ -1,0 +1,194 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-base: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f4f4f5;
+  --bg-glass: rgba(255, 255, 255, 0.78);
+  --fg-primary: #09090b;
+  --fg-secondary: #52525b;
+  --fg-muted: #71717a;
+  --border-hairline: rgba(24, 24, 27, 0.1);
+  --border-strong: rgba(24, 24, 27, 0.18);
+  --inner-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.92);
+  --accent-indigo: #6366f1;
+  --accent-violet: #8b5cf6;
+  --accent-soft: rgba(99, 102, 241, 0.1);
+  --mesh-opacity: 0.42;
+}
+
+html.dark {
+  --bg-base: #09090b;
+  --bg-surface: #121215;
+  --bg-subtle: #0e0e11;
+  --bg-glass: rgba(18, 18, 21, 0.74);
+  --fg-primary: #fafafa;
+  --fg-secondary: #a1a1aa;
+  --fg-muted: #71717a;
+  --border-hairline: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --inner-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  --accent-indigo: #6366f1;
+  --accent-violet: #8b5cf6;
+  --accent-soft: rgba(99, 102, 241, 0.16);
+  --mesh-opacity: 0.55;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-base);
+    color: var(--fg-primary);
+    scroll-behavior: smooth;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  body {
+    background-color: var(--bg-base);
+    color: var(--fg-primary);
+    font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.6;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  html[dir="rtl"] body {
+    font-family: var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+    line-height: 1.75;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.025em;
+  }
+
+  html[dir="rtl"] h1,
+  html[dir="rtl"] h2,
+  html[dir="rtl"] h3,
+  html[dir="rtl"] h4,
+  html[dir="rtl"] .font-display {
+    font-family: var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0;
+  }
+
+  button, a, input, textarea {
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+  }
+}
+
+/* Tactile glass surface & hairline card tokens */
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--inner-highlight);
+}
+
+.surface-subtle {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.surface-glass {
+  background-color: var(--bg-glass);
+  border: 1px solid var(--border-hairline);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--inner-highlight);
+}
+
+.accent-gradient {
+  background-image: linear-gradient(135deg, var(--accent-indigo) 0%, var(--accent-violet) 100%);
+}
+
+.accent-gradient-text {
+  background-image: linear-gradient(135deg, #6366f1 0%, #a855f7 60%, #8b5cf6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Pure CSS subtle ambient mesh glow (zero WebGL overhead) */
+.ambient-mesh {
+  background-image:
+    radial-gradient(ellipse 60% 45% at 50% -8%, rgba(99, 102, 241, 0.24), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 85% 18%, rgba(139, 92, 246, 0.18), transparent 72%),
+    radial-gradient(ellipse 45% 30% at 15% 22%, rgba(56, 189, 248, 0.10), transparent 75%);
+  opacity: var(--mesh-opacity);
+}
+
+.grid-backdrop {
+  background-size: 48px 48px;
+  background-image:
+    linear-gradient(to right, rgba(128, 128, 140, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(128, 128, 140, 0.06) 1px, transparent 1px);
+  mask-image: radial-gradient(ellipse 75% 60% at 50% 0%, black 20%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 0%, black 20%, transparent 80%);
+}
+
+/* 3D Flashcard perspective utilities */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Tabular figures for metrics */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clean One-Click PDF Print View */
+@media print {
+  @page {
+    margin: 18mm 16mm;
+    size: A4;
+  }
+
+  html,
+  body,
+  html.dark,
+  html.dark body {
+    background: #ffffff !important;
+    color: #09090b !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-clean {
+    background: #ffffff !important;
+    color: #09090b !important;
+    border: 1px solid #e4e4e7 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .print-page-reset {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
