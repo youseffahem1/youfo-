@@ -29,6 +29,7 @@ import { ConceptMapView } from "./workspace/ConceptMapView";
 import { AppliedScenariosView } from "./workspace/AppliedScenariosView";
 import { ActiveRecallView } from "./workspace/ActiveRecallView";
 import { AiTutorPanel } from "./AiTutorPanel";
+import { LectureCover } from "./LectureCover";
 
 export function StudyWorkspace() {
   const {
@@ -143,13 +144,6 @@ export function StudyWorkspace() {
                 {lectures.map((lec) => {
                   const isActive = lec.id === activeLecture.id;
                   const isStory = lec.id.startsWith("story-");
-                  const Icon = isStory
-                    ? BookOpen
-                    : lec.sourceType === "PPTX"
-                      ? Presentation
-                      : lec.sourceType === "MP4"
-                        ? Video
-                        : FileText;
                   return (
                     <button
                       key={lec.id}
@@ -161,16 +155,8 @@ export function StudyWorkspace() {
                           : "border-transparent hover:bg-[var(--bg-subtle)]"
                       }`}
                     >
-                      <Icon
-                        className={`mt-0.5 h-4 w-4 shrink-0 ${
-                          isActive
-                            ? "text-indigo-500 dark:text-indigo-400"
-                            : isStory
-                              ? "text-amber-500"
-                              : "text-[var(--fg-muted)]"
-                        }`}
-                      />
-                      <div className="min-w-0 flex-1">
+                      <LectureCover lectureId={lec.id} size="sm" />
+                      <div className="min-w-0 flex-1 pt-0.5">
                         <div className="truncate text-xs font-semibold text-[var(--fg-primary)]">
                           {lec.title[locale]}
                         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useApp } from "@/context/AppContext";
 import { getCopy } from "@/lib/copy";
@@ -14,8 +14,12 @@ import { StudyWorkspace } from "@/components/StudyWorkspace";
 import { FloatingMascotBuddy } from "@/components/FloatingMascotBuddy";
 
 export default function HomePage() {
-  const { view, locale } = useApp();
+  const { view, locale, activeLectureId } = useApp();
   const t = getCopy(locale);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [view, activeLectureId]);
 
   return (
     <div className="relative min-h-screen flex flex-col">
@@ -26,10 +30,10 @@ export default function HomePage() {
         <AnimatePresence mode="wait">
           <motion.div
             key={view}
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}
+            transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
           >
             {view === "landing" && <HeroLanding />}
             {view === "onboarding" && <OnboardingQuiz />}

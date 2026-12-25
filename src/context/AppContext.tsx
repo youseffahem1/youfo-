@@ -183,6 +183,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setWorkspaceTab(STYLE_TO_TAB[dna.dominant]);
       }
       setView("workspace");
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     },
     [dna]
   );

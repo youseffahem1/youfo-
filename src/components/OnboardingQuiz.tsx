@@ -15,6 +15,7 @@ import { getCopy } from "@/lib/copy";
 import { LEARNING_STYLES, ONBOARDING_QUESTIONS, STYLE_ORDER } from "@/lib/data";
 import { SPRING_LAYOUT } from "@/lib/motion";
 import { detectGenderFromName, pickGender } from "@/lib/gender";
+import { isSaraName } from "@/lib/fuzzy";
 import type { LearningStyleId, StudentGender } from "@/lib/types";
 import { InteractiveMascot, type MascotId } from "./InteractiveMascot";
 
@@ -246,12 +247,16 @@ export function OnboardingQuiz() {
                   <div className="font-semibold text-[var(--fg-primary)] truncate">
                     {nameInput.trim()
                       ? locale === "ar"
-                        ? pickGender(
-                            genderDraft,
-                            `هلا والله يا ${nameInput.trim()}! جاهز يا بطل؟`,
-                            `هلا والله يا ${nameInput.trim()}! جاهزة يا بطلة؟`
-                          )
-                        : `Hey ${nameInput.trim()}! Ready to roll?`
+                        ? isSaraName(nameInput)
+                          ? "يا هلا ومرحبا يا سارة! اسمك يزين الموقع — ذوق وذكاء وهيبة ما شاء الله 👑✨"
+                          : pickGender(
+                              genderDraft,
+                              `هلا والله يا ${nameInput.trim()}! جاهز يا بطل؟`,
+                              `هلا والله يا ${nameInput.trim()}! جاهزة يا بطلة؟`
+                            )
+                        : isSaraName(nameInput)
+                          ? "Welcome Sara! The whole platform just got brighter 👑✨"
+                          : `Hey ${nameInput.trim()}! Ready to roll?`
                       : locale === "ar"
                         ? "اكتب اسمك ويوفو يتعرف عليك تلقائياً ✨"
                         : "Type your name and Youfo greets you smartly ✨"}
@@ -413,11 +418,13 @@ export function OnboardingQuiz() {
                   showBubble
                   initialQuote={
                     locale === "ar"
-                      ? pickGender(
-                          genderDraft,
-                          `كفو يا بطل! أسلوبك طلع «${LEARNING_STYLES[result.dominant].shortLabel.ar}» — يوفو جاهز يفصّل لك كل محاضرة! ✨`,
-                          `كفو يا بطلة! أسلوبك طلع «${LEARNING_STYLES[result.dominant].shortLabel.ar}» — يوفو جاهز يفصّل لكِ كل محاضرة! ✨`
-                        )
+                      ? isSaraName(nameInput || studentName)
+                        ? `ما شاء الله عليكِ يا سارة! أسلوبك طلع «${LEARNING_STYLES[result.dominant].shortLabel.ar}» — قمة الذوق والذكاء، يوفو فخور فيكِ 👑✨`
+                        : pickGender(
+                            genderDraft,
+                            `كفو يا بطل! أسلوبك طلع «${LEARNING_STYLES[result.dominant].shortLabel.ar}» — يوفو جاهز يفصّل لك كل محاضرة! ✨`,
+                            `كفو يا بطلة! أسلوبك طلع «${LEARNING_STYLES[result.dominant].shortLabel.ar}» — يوفو جاهز يفصّل لكِ كل محاضرة! ✨`
+                          )
                       : `Awesome! You're a ${LEARNING_STYLES[result.dominant].shortLabel.en} learner — Youfo is ready for you! ✨`
                   }
                 />
