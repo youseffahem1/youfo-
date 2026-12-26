@@ -160,7 +160,7 @@ export function DashboardView() {
         };
 
         if (!res.ok || !data.lecture) {
-          setUError(data.error || "طھط¹ط°ط± طھط­ظ„ظٹظ„ ط§ظ„ظ…ظ„ظپ. طھط£ظƒط¯ ط£ظ† ط§ظ„ظ…ظ„ظپ ظ†طµظٹ ط£ظˆ ط§ظ„طµظ‚ ط§ظ„ظ†طµ.");
+          setUError(data.error || "تعذر تحليل الملف. تأكد أن الملف نصي أو الصق النص مباشرة.");
           setULoading(false);
           setUploadModalOpen(true);
           return;
@@ -176,7 +176,7 @@ export function DashboardView() {
         openLecture(data.lecture.id);
         return;
       } catch {
-        setUError("طھط¹ط°ط± ط§ظ„ط§طھطµط§ظ„ ط¨ط®ط¯ظ…ط© ط§ظ„طھط­ظ„ظٹظ„. ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰.");
+        setUError("تعذر الاتصال بخدمة التحليل. حاول مرة أخرى.");
         setULoading(false);
         setUploadModalOpen(true);
         return;
@@ -561,8 +561,8 @@ export function DashboardView() {
         onClose={() => setCourseModalOpen(false)}
         title={t.dashboard.addCourse}
       >
-        <form onSubmit={handleSaveCourse} className="space-y-4">
-          <div>
+        <form onSubmit={handleSaveCourse} className="space-y-4 min-w-0">
+          <div className="min-w-0">
             <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
               {t.dashboard.courseName}
             </label>
@@ -571,11 +571,12 @@ export function DashboardView() {
               required
               value={cTitle}
               onChange={(e) => setCTitle(e.target.value)}
-              className="h-11 w-full rounded-xl subtle-surface px-3.5 text-sm text-[var(--fg-primary)] focus:outline-none"
+              placeholder={locale === "ar" ? "مثال: هياكل البيانات والخوارزميات" : "e.g. Data Structures"}
+              className="h-12 w-full min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-4 text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)]/70 transition-colors focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:outline-none"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 min-w-0">
+            <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
                 {t.dashboard.courseCode}
               </label>
@@ -585,10 +586,10 @@ export function DashboardView() {
                 value={cCode}
                 onChange={(e) => setCCode(e.target.value)}
                 placeholder="CS302"
-                className="h-11 w-full rounded-xl subtle-surface px-3 text-sm text-[var(--fg-primary)] focus:outline-none"
+                className="h-12 w-full min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-4 text-sm text-start text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)]/70 transition-colors focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:outline-none"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
                 {t.dashboard.instructor}
               </label>
@@ -596,21 +597,22 @@ export function DashboardView() {
                 type="text"
                 value={cInst}
                 onChange={(e) => setCInst(e.target.value)}
-                className="h-11 w-full rounded-xl subtle-surface px-3 text-sm text-[var(--fg-primary)] focus:outline-none"
+                placeholder={locale === "ar" ? "د. أحمد العتيبي" : "Dr. Ahmed"}
+                className="h-12 w-full min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-4 text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)]/70 transition-colors focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:outline-none"
               />
             </div>
           </div>
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
             <button
               type="button"
               onClick={() => setCourseModalOpen(false)}
-              className="h-10 rounded-xl subtle-surface px-4 text-xs font-semibold text-[var(--fg-secondary)]"
+              className="min-h-[46px] w-full sm:w-auto rounded-2xl subtle-surface px-5 text-xs sm:text-sm font-semibold text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
             >
               {t.dashboard.cancel}
             </button>
             <button
               type="submit"
-              className="h-10 rounded-xl brand-gradient px-5 text-xs font-semibold text-white"
+              className="min-h-[46px] w-full sm:w-auto rounded-2xl brand-gradient px-6 text-xs sm:text-sm font-bold text-white shadow-sm hover:opacity-95"
             >
               {t.dashboard.saveCourse}
             </button>
@@ -623,8 +625,8 @@ export function DashboardView() {
         onClose={() => setUploadModalOpen(false)}
         title={t.dashboard.uploadLecture}
       >
-        <form onSubmit={handleUpload} className="space-y-4">
-          <div>
+        <form onSubmit={handleUpload} className="space-y-4 min-w-0">
+          <div className="min-w-0">
             <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
               {t.dashboard.lectureTitle}
             </label>
@@ -633,34 +635,35 @@ export function DashboardView() {
               required
               value={uTitle}
               onChange={(e) => setUTitle(e.target.value)}
-              className="h-11 w-full rounded-xl subtle-surface px-3.5 text-sm text-[var(--fg-primary)] focus:outline-none"
+              placeholder={locale === "ar" ? "مثال: مقدمة في تحليل الخوارزميات" : "e.g. Intro to Algorithms"}
+              className="h-12 w-full min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-4 text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)]/70 transition-colors focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:outline-none"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 min-w-0">
+            <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
                 {t.dashboard.selectCourse}
               </label>
               <select
                 value={uCourseId}
                 onChange={(e) => setUCourseId(e.target.value)}
-                className="h-11 w-full rounded-xl subtle-surface px-3 text-xs text-[var(--fg-primary)] focus:outline-none"
+                className="h-12 w-full min-w-0 truncate rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3.5 text-xs sm:text-sm text-[var(--fg-primary)] transition-colors focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:outline-none"
               >
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.code} â€” {c.title[locale]}
+                    {c.code} — {c.title[locale]}
                   </option>
                 ))}
               </select>
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
                 {t.dashboard.fileType}
               </label>
               <select
                 value={uType}
                 onChange={(e) => setUType(e.target.value as "PDF" | "PPT" | "VIDEO")}
-                className="h-11 w-full rounded-xl subtle-surface px-3 text-xs text-[var(--fg-primary)] focus:outline-none"
+                className="h-12 w-full min-w-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3.5 text-xs sm:text-sm text-[var(--fg-primary)] transition-colors focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:outline-none"
               >
                 <option value="PDF">PDF</option>
                 <option value="PPT">PPT / PPTX</option>
@@ -668,47 +671,47 @@ export function DashboardView() {
               </select>
             </div>
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
               {t.dashboard.uploadHint}
             </label>
             <label
-              className={`flex min-h-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-4 text-center transition-colors ${
+              className={`flex min-h-[126px] w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${
                 uFileObj
-                  ? "border-emerald-500/50 bg-emerald-500/5"
-                  : "border-[var(--border-strong)] hover:border-[var(--accent-primary)] hover:bg-[var(--accent-soft)]"
+                  ? "border-emerald-500/50 bg-emerald-500/8"
+                  : "border-[var(--border-strong)] bg-[var(--bg-subtle)]/40 hover:border-[var(--accent-primary)] hover:bg-[var(--accent-soft)]"
               }`}
             >
-              <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${uFileObj ? "bg-emerald-500/15 text-emerald-500" : "bg-[var(--accent-soft)] text-[var(--accent-primary)]"}`}>
-                {uFileObj ? <CheckCircle2 className="h-5 w-5" /> : <CloudUpload className="h-5 w-5" />}
+              <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${uFileObj ? "bg-emerald-500/15 text-emerald-500" : "bg-[var(--accent-soft)] text-[var(--accent-primary)]"}`}>
+                {uFileObj ? <CheckCircle2 className="h-6 w-6" /> : <CloudUpload className="h-6 w-6" />}
               </span>
-              <span className="max-w-full truncate text-xs font-bold text-[var(--fg-primary)]">
+              <span className="max-w-full truncate px-2 text-xs sm:text-sm font-bold text-[var(--fg-primary)]">
                 {uFileObj ? uFileObj.name : locale === "ar" ? "اضغط واختر ملف المحاضرة" : "Tap to choose a lecture file"}
               </span>
               <span className="text-[11px] text-[var(--fg-muted)]">PDF • PPTX • MP4 • MP3 • TXT</span>
-            <input
-              type="file"
-              accept=".pdf,.ppt,.pptx,.txt,.md,.mp4,.mov,.mp3"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) {
-                  setUFile(f.name);
-                  setUFileObj(f);
-                  if (!uTitle) setUTitle(f.name.replace(/\.(pdf|ppt|pptx|txt|md|mp4|mov|mp3)$/i, ""));
-                  const lower = f.name.toLowerCase();
-                  if (lower.endsWith(".ppt") || lower.endsWith(".pptx")) setUType("PPT");
-                  else if (lower.endsWith(".mp4") || lower.endsWith(".mov") || lower.endsWith(".mp3")) setUType("VIDEO");
-                  else setUType("PDF");
-                }
-              }}
-              className="sr-only"
-            />
+              <input
+                type="file"
+                accept=".pdf,.ppt,.pptx,.txt,.md,.mp4,.mov,.mp3"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) {
+                    setUFile(f.name);
+                    setUFileObj(f);
+                    if (!uTitle) setUTitle(f.name.replace(/\.(pdf|ppt|pptx|txt|md|mp4|mov|mp3)$/i, ""));
+                    const lower = f.name.toLowerCase();
+                    if (lower.endsWith(".ppt") || lower.endsWith(".pptx")) setUType("PPT");
+                    else if (lower.endsWith(".mp4") || lower.endsWith(".mov") || lower.endsWith(".mp3")) setUType("VIDEO");
+                    else setUType("PDF");
+                  }
+                }}
+                className="sr-only"
+              />
             </label>
           </div>
-          <div>
+          <div className="min-w-0">
             <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
               {locale === "ar"
-                ? "ط£ظˆ ط§ظ„طµظ‚ ظ†طµ ط§ظ„ظ…ط­ط§ط¶ط±ط© ظ…ط¨ط§ط´ط±ط© ظ„ظ„طھط­ظ„ظٹظ„ ط§ظ„ظپظˆط±ظٹ:"
+                ? "أو الصق نص المحاضرة مباشرة للتحليل الفوري:"
                 : "Or paste lecture text directly:"}
             </label>
             <textarea
@@ -717,16 +720,16 @@ export function DashboardView() {
               onChange={(e) => setURawText(e.target.value)}
               placeholder={
                 locale === "ar"
-                  ? "ط§ظ„طµظ‚ ظپظ‚ط±ط§طھ ط§ظ„ظ…ط­ط§ط¶ط±ط© ط£ظˆ ط§ظ„ط³ظ„ط§ظٹط¯ط§طھ ظ‡ظ†ط§..."
+                  ? "الصق فقرات المحاضرة أو السلايدات هنا..."
                   : "Paste your lecture paragraphs or slides here..."
               }
-              className="w-full rounded-xl subtle-surface p-3 text-xs text-[var(--fg-primary)] focus:outline-none"
+              className="w-full min-w-0 resize-y rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-3.5 text-xs sm:text-sm leading-relaxed text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)]/70 transition-colors focus:border-[var(--accent-primary)] focus:bg-[var(--bg-surface)] focus:outline-none"
             />
           </div>
 
           {uError && (
-            <div className="space-y-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
-              <p className="font-semibold">{uError}</p>
+            <div className="space-y-2 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs text-amber-700 dark:text-amber-300">
+              <p className="font-semibold leading-relaxed">{uError}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -740,22 +743,22 @@ export function DashboardView() {
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
             <button
               type="button"
               onClick={() => setUploadModalOpen(false)}
-              className="h-10 rounded-xl subtle-surface px-4 text-xs font-semibold text-[var(--fg-secondary)]"
+              className="min-h-[46px] w-full sm:w-auto rounded-2xl subtle-surface px-5 text-xs sm:text-sm font-semibold text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
             >
               {t.dashboard.cancel}
             </button>
             <button
               type="submit"
               disabled={uLoading}
-              className="h-10 rounded-xl brand-gradient px-5 text-xs font-semibold text-white disabled:opacity-60"
+              className="min-h-[46px] w-full sm:w-auto rounded-2xl brand-gradient px-6 text-xs sm:text-sm font-bold text-white shadow-sm hover:opacity-95 disabled:opacity-60"
             >
               {uLoading
                 ? locale === "ar"
-                  ? "ط¬ط§ط±ظٹ ط§ط³طھط®ط±ط§ط¬ ط§ظ„ظ†طµ ظˆطھط­ظ„ظٹظ„ ط§ظ„ظ…ط­ط§ط¶ط±ط©..."
+                  ? "جاري استخراج النص وتحليل المحاضرة..."
                   : "Extracting & analyzing..."
                 : t.dashboard.startAnalysis}
             </button>
@@ -798,10 +801,10 @@ export function DashboardView() {
                       <h3 className="font-display text-base sm:text-lg font-bold text-[var(--fg-primary)]">
                         {analysisStep >= 4
                           ? locale === "ar"
-                            ? "ط¬ظ‡ط²طھ ظ…ط­ط§ط¶ط±طھظƒ! ط¬ط§ط±ظٹ ظپطھط­ظ‡ط§..."
-                            : "Lecture ready â€” opening now!"
+                            ? "جهزت محاضرتك! جاري فتحها..."
+                            : "Lecture ready — opening now!"
                           : locale === "ar"
-                            ? "ظٹظˆظپظˆ ظ‚ط§ط¹ط¯ ظٹط­ظ„ظ„ ظ…ط­ط§ط¶ط±طھظƒ..."
+                            ? "يوفو قاعد يحلل محاضرتك..."
                             : "Youfo is analyzing your lecture..."}
                       </h3>
                       <p className="truncate text-xs text-[var(--fg-muted)]">{uTitle || uFile}</p>
@@ -820,10 +823,10 @@ export function DashboardView() {
                   <div className="space-y-2.5">
                     {(locale === "ar"
                       ? [
-                          "ط§ط³طھط®ط±ط§ط¬ ط§ظ„ظ†طµ ظ…ظ† ط§ظ„ظ…ظ„ظپ",
-                          "طھط­ظ„ظٹظ„ ط§ظ„ط£ظپظƒط§ط± ظˆط§ظ„ظ…ظپط§ظ‡ظٹظ… ط§ظ„ط£ط³ط§ط³ظٹط©",
-                          "ط¨ظ†ط§ط، ط§ظ„ظ…ط®ط±ط¬ط§طھ ط§ظ„ط³طھط© (ظ…ظ„ط®طµطŒ ط´ط±ط­طŒ ط£ظ…ط«ظ„ط©طŒ ط®ط±ظٹط·ط©طŒ ط¨ط·ط§ظ‚ط§طھطŒ ط§ط®طھط¨ط§ط±)",
-                          "طھط®طµظٹطµ ط§ظ„طھظˆطµظٹط§طھ ط§ظ„طھظƒظٹظپظٹط© ط¹ظ„ظ‰ ظ…ط³طھظˆط§ظƒ",
+                          "استخراج النص من الملف",
+                          "تحليل الأفكار والمفاهيم الأساسية",
+                          "بناء المخرجات الستة (ملخص، شرح، أمثلة، خريطة، بطاقات، اختبار)",
+                          "تخصيص التوصيات التكيفية على مستواك",
                         ]
                       : [
                           "Extracting text from file",

@@ -61,10 +61,10 @@ export function ModalPortal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.2 }}
-            className={`card-surface flex max-h-[90dvh] w-full ${maxWidth} flex-col overflow-hidden rounded-2xl shadow-2xl`}
+            className={`card-surface flex max-h-[90dvh] w-full ${maxWidth} min-w-0 flex-col overflow-hidden rounded-3xl shadow-2xl`}
           >
             {title && (
-              <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-5 py-4 shrink-0">
+              <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-4 sm:px-6 py-4 shrink-0">
                 <h3 className="font-display text-base font-bold text-[var(--fg-primary)]">
                   {title}
                 </h3>
@@ -78,7 +78,7 @@ export function ModalPortal({
                 </button>
               </div>
             )}
-            <div className="flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
+            <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6">{children}</div>
           </motion.div>
         </motion.div>
       )}

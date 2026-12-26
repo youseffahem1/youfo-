@@ -128,7 +128,7 @@ export const DICT = {
       selectCourse: "اختر المادة",
       fileType: "صيغة الملف",
       uploadHint: "PDF أو PPT/PPTX أو فيديو (MP4)",
-      startAnalysis: "بدء التحليل بالذكاء الاصطناعي",
+      startAnalysis: "ابدأ التحليل مع يوفو",
       coursesTitle: "المواد الدراسية",
       allCourses: "جميع المواد",
       lecturesTitle: "المحاضرات والمخرجات",
