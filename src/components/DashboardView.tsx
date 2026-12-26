@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
   BookOpen,
@@ -8,6 +10,7 @@ import {
   Crown,
   FileText,
   FolderPlus,
+  Loader2,
   Presentation,
   Sparkles,
   TrendingUp,
@@ -53,6 +56,25 @@ export function DashboardView() {
   const [uRawText, setURawText] = useState("");
   const [uLoading, setULoading] = useState(false);
   const [uError, setUError] = useState("");
+  const [analysisStep, setAnalysisStep] = useState(0);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!uLoading) {
+      setAnalysisStep(0);
+      return;
+    }
+    const timers = [
+      window.setTimeout(() => setAnalysisStep(1), 850),
+      window.setTimeout(() => setAnalysisStep(2), 1800),
+      window.setTimeout(() => setAnalysisStep(3), 2900),
+    ];
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [uLoading]);
 
   const filteredLectures = useMemo(
     () =>
@@ -112,6 +134,7 @@ export function DashboardView() {
 
     if (uFileObj || uRawText.trim().length >= 20) {
       setULoading(true);
+      setUploadModalOpen(false);
       try {
         const fd = new FormData();
         fd.append("title", uTitle.trim());
@@ -131,20 +154,23 @@ export function DashboardView() {
         if (!res.ok || !data.lecture) {
           setUError(data.error || "تعذر تحليل الملف. تأكد أن الملف نصي أو الصق النص.");
           setULoading(false);
+          setUploadModalOpen(true);
           return;
         }
 
+        setAnalysisStep(4);
         addAnalyzedLecture(data.lecture);
+        await new Promise((r) => window.setTimeout(r, 650));
         setUTitle("");
         setURawText("");
         setUFileObj(null);
         setULoading(false);
-        setUploadModalOpen(false);
         openLecture(data.lecture.id);
         return;
       } catch {
         setUError("تعذر الاتصال بخدمة التحليل. حاول مرة أخرى.");
         setULoading(false);
+        setUploadModalOpen(true);
         return;
       }
     }
@@ -608,6 +634,107 @@ export function DashboardView() {
           </div>
         </form>
       </ModalPortal>
+
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {uLoading && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="no-print fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-md"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Analysis in progress"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                  className="card-surface w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5"
+                >
+                  <div className="flex items-center gap-4">
+                    <motion.div
+                      animate={{ rotate: analysisStep >= 4 ? 0 : 360 }}
+                      transition={{ duration: 2.2, repeat: analysisStep >= 4 ? 0 : Infinity, ease: "linear" }}
+                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl brand-gradient text-white shadow-lg"
+                    >
+                      {analysisStep >= 4 ? (
+                        <CheckCircle2 className="h-6 w-6" />
+                      ) : (
+                        <Sparkles className="h-6 w-6" />
+                      )}
+                    </motion.div>
+                    <div className="min-w-0">
+                      <h3 className="font-display text-base sm:text-lg font-bold text-[var(--fg-primary)]">
+                        {analysisStep >= 4
+                          ? locale === "ar"
+                            ? "جهزت محاضرتك! جاري فتحها..."
+                            : "Lecture ready — opening now!"
+                          : locale === "ar"
+                            ? "يوفو قاعد يحلل محاضرتك..."
+                            : "Youfo is analyzing your lecture..."}
+                      </h3>
+                      <p className="truncate text-xs text-[var(--fg-muted)]">{uTitle || uFile}</p>
+                    </div>
+                  </div>
+
+                  <div className="h-1.5 w-full overflow-hidden rounded-full subtle-surface">
+                    <motion.div
+                      className="h-full origin-left rtl:origin-right rounded-full brand-gradient"
+                      initial={{ scaleX: 0.08 }}
+                      animate={{ scaleX: Math.min(1, (analysisStep + 1) / 5) }}
+                      transition={{ duration: 0.45 }}
+                    />
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {(locale === "ar"
+                      ? [
+                          "استخراج النص من الملف",
+                          "تحليل الأفكار والمفاهيم الأساسية",
+                          "بناء المخرجات الستة (ملخص، شرح، أمثلة، خريطة، بطاقات، اختبار)",
+                          "تخصيص التوصيات التكيفية على مستواك",
+                        ]
+                      : [
+                          "Extracting text from file",
+                          "Analyzing core concepts",
+                          "Building all 6 study outputs",
+                          "Tailoring adaptive recommendations",
+                        ]
+                    ).map((label, idx) => {
+                      const done = analysisStep > idx;
+                      const active = analysisStep === idx;
+                      return (
+                        <div
+                          key={idx}
+                          className={`flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold transition-colors ${
+                            done
+                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+                              : active
+                                ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--fg-primary)]"
+                                : "subtle-surface text-[var(--fg-muted)] opacity-65"
+                          }`}
+                        >
+                          {done ? (
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                          ) : active ? (
+                            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--accent-primary)]" />
+                          ) : (
+                            <span className="h-4 w-4 shrink-0 rounded-full border border-[var(--border-strong)]" />
+                          )}
+                          <span>{label}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </main>
   );
 }

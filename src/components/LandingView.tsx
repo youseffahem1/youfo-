@@ -83,6 +83,17 @@ export function LandingView() {
 
   const [reelIdx, setReelIdx] = useState(0);
   const [playing, setPlaying] = useState(true);
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (playing) {
+      v.play().catch(() => {});
+    } else {
+      v.pause();
+    }
+  }, [playing]);
 
   useEffect(() => {
     if (!playing) return;
@@ -185,13 +196,16 @@ export function LandingView() {
         >
           <div className="relative overflow-hidden rounded-[28px] border border-[var(--border-strong)] bg-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.22)]">
             <div className="relative aspect-[16/10] w-full overflow-hidden">
-              <motion.img
-                src="/images/landing/hero-stage.jpg"
-                alt={t.brand}
-                animate={{ scale: playing ? [1, 1.07, 1] : 1 }}
-                transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+              <video
+                ref={videoRef}
+                src="/videos/hero-loop.mp4"
+                poster="/images/landing/hero-stage.jpg"
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="metadata"
                 className="h-full w-full object-cover opacity-90"
-                draggable={false}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
 

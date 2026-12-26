@@ -208,7 +208,11 @@ export function AssistantDrawer({
               )}
             </div>
 
-            <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-3">
+            <div
+              ref={scrollRef}
+              className="flex-1 overflow-y-auto overscroll-contain ps-4 pe-3 py-4 space-y-3 scroll-smooth"
+              style={{ scrollbarGutter: "stable" }}
+            >
               {messages.map((m) => (
                 <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                   <div
