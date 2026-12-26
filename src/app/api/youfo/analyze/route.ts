@@ -194,11 +194,10 @@ async function callLlmForJson(prompt: string): Promise<{ provider: string; data:
           Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
         },
         body: JSON.stringify({
-          model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+          model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
           messages: [{ role: "user", content: prompt }],
           temperature: 0.3,
-          max_tokens: 2400,
-          response_format: { type: "json_object" },
+          max_tokens: 2800,
         }),
       });
       if (res.ok) {

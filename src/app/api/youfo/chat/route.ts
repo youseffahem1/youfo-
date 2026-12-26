@@ -152,7 +152,7 @@ Answer any question clearly, concisely, and with memorable real-world examples.`
 
     // 1. Groq Free Tier (best speed for Vercel)
     if (process.env.GROQ_API_KEY) {
-      const model = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+      const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
       const reply = await callOpenAICompatible(
         "https://api.groq.com/openai/v1/chat/completions",
         process.env.GROQ_API_KEY,

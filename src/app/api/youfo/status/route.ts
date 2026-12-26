@@ -5,11 +5,12 @@ const LM_STUDIO_BASE = (process.env.LM_STUDIO_URL || "http://127.0.0.1:1234").re
 export async function GET() {
   // 1. Check Cloud Free-Tier Providers (for Vercel deployment)
   if (process.env.GROQ_API_KEY) {
+    const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
     return NextResponse.json({
       online: true,
       provider: "groq",
-      models: [process.env.GROQ_MODEL || "llama-3.3-70b-versatile"],
-      activeModel: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+      models: [model],
+      activeModel: model,
     });
   }
 
