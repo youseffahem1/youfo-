@@ -5,9 +5,17 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
   BookOpen,
   CheckCircle2,
+  Clock,
+  CloudUpload,
   Crown,
+  PlayCircle,
+  Sun,
+  Target,
+  Trophy,
   FileText,
   FolderPlus,
   Loader2,
@@ -152,7 +160,7 @@ export function DashboardView() {
         };
 
         if (!res.ok || !data.lecture) {
-          setUError(data.error || "تعذر تحليل الملف. تأكد أن الملف نصي أو الصق النص.");
+          setUError(data.error || "طھط¹ط°ط± طھط­ظ„ظٹظ„ ط§ظ„ظ…ظ„ظپ. طھط£ظƒط¯ ط£ظ† ط§ظ„ظ…ظ„ظپ ظ†طµظٹ ط£ظˆ ط§ظ„طµظ‚ ط§ظ„ظ†طµ.");
           setULoading(false);
           setUploadModalOpen(true);
           return;
@@ -168,7 +176,7 @@ export function DashboardView() {
         openLecture(data.lecture.id);
         return;
       } catch {
-        setUError("تعذر الاتصال بخدمة التحليل. حاول مرة أخرى.");
+        setUError("طھط¹ط°ط± ط§ظ„ط§طھطµط§ظ„ ط¨ط®ط¯ظ…ط© ط§ظ„طھط­ظ„ظٹظ„. ط­ط§ظˆظ„ ظ…ط±ط© ط£ط®ط±ظ‰.");
         setULoading(false);
         setUploadModalOpen(true);
         return;
@@ -188,143 +196,224 @@ export function DashboardView() {
   const studentGender = detectGenderFromName(currentUser?.name ?? "");
   const isSara = isSaraName(currentUser?.name ?? "");
 
+  const firstName = currentUser?.name.split(" ")[0] ?? "";
+  const ar = locale === "ar";
+  const Arrow = ar ? ArrowLeft : ArrowRight;
+  const mascot = studentGender === "female" ? "/images/mascots/sara-tutor.jpg" : "/images/mascots/fahad-coach.jpg";
+  const quotaPct = limit > 0 ? remaining / limit : 0;
+  const hour = new Date().getHours();
+  const timeGreeting = ar
+    ? hour < 12
+      ? "صباح الخير"
+      : hour < 18
+        ? "مساء النور"
+        : "مساء الخير"
+    : hour < 12
+      ? "Good morning"
+      : hour < 18
+        ? "Good afternoon"
+        : "Good evening";
+  const continueLecture = weaknesses[0] ?? lectures[0];
+
+  const openUpload = () => {
+    setUCourseId(courses[0]?.id ?? "");
+    setUError("");
+    setUploadModalOpen(true);
+  };
+
+  const stats = [
+    { label: t.dashboard.totalLectures, value: `${lectures.length}`, Icon: BookOpen, tone: "text-teal-500 bg-teal-500/12", bar: Math.min(1, lectures.length / 10) },
+    { label: t.dashboard.avgScore, value: `${avgScore}%`, Icon: Target, tone: "text-emerald-500 bg-emerald-500/12", bar: avgScore / 100 },
+    { label: t.dashboard.quizzesTaken, value: `${attempts.length}`, Icon: Trophy, tone: "text-amber-500 bg-amber-500/12", bar: Math.min(1, attempts.length / 10) },
+    { label: t.dashboard.aiRemaining, value: `${remaining}/${limit}`, Icon: Zap, tone: "text-sky-500 bg-sky-500/12", bar: quotaPct },
+  ];
+
+  const fadeUp = (i: number) => ({
+    initial: { opacity: 0, y: 18 },
+    animate: { opacity: 1, y: 0 },
+    transition: { delay: 0.05 + i * 0.05, duration: 0.5, ease: [0.16, 1, 0.3, 1] as const },
+  });
+
   return (
-    <main className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {isSara && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-3xl border border-amber-500/35 bg-amber-500/10 p-4 sm:p-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-500">
-              <Crown className="h-6 w-6" />
+    <main className="relative z-10 mx-auto w-full min-w-0 max-w-7xl px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 sm:space-y-7">
+      <motion.section
+        {...fadeUp(0)}
+        className={`relative overflow-hidden rounded-[28px] p-5 sm:p-8 text-white ${
+          isSara
+            ? "bg-gradient-to-br from-[#2a1033] via-[#1a0f2e] to-[#0b1120] border border-amber-400/30"
+            : "bg-gradient-to-br from-[#062a2a] via-[#0b1a2e] to-[#0b1120] border border-teal-500/20"
+        }`}
+      >
+        <div className={`yf-aurora pointer-events-none absolute -top-24 -end-16 h-72 w-72 rounded-full ${isSara ? "bg-pink-500/30" : "bg-teal-500/30"}`} />
+        <div className="yf-aurora pointer-events-none absolute -bottom-28 start-10 h-64 w-64 rounded-full bg-blue-600/25" style={{ animationDelay: "-7s" }} />
+
+        <div className="relative flex items-center gap-4 sm:gap-6">
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold backdrop-blur">
+                <Sun className="h-3.5 w-3.5 text-amber-300" />
+                {timeGreeting}
+              </span>
+              {isSara && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 px-3 py-1 text-[11px] font-bold text-white shadow-lg">
+                  <Crown className="h-3.5 w-3.5" />
+                  VIP • سارة
+                </span>
+              )}
             </div>
-            <div>
-              <div className="font-display text-sm sm:text-base font-bold text-[var(--fg-primary)]">
-                نوّرتي المنصة يا سارة! 👑✨
-              </div>
-              <p className="mt-0.5 text-xs text-[var(--fg-secondary)]">
-                ما شاء الله عليكِ — ذكاء وذوق وهمة تفتح النفس، يوفو فخور إنه يساعدك!
-              </p>
+            <h1 className="font-display text-[1.45rem] sm:text-4xl font-extrabold leading-snug">
+              {currentUser
+                ? ar
+                  ? isSara
+                    ? `هلا بالملكة ${firstName} 👑`
+                    : pickGender(studentGender, `هلا ${firstName}، جاهز تفرم اليوم؟ 🔥`, `هلا ${firstName}، جاهزة تفرمين اليوم؟ ✨`)
+                  : `${timeGreeting}, ${firstName}`
+                : t.dashboard.title}
+            </h1>
+            <p className="max-w-xl text-xs sm:text-sm leading-relaxed text-slate-300">
+              {isSara
+                ? "ما شاء الله عليك يا سارة — ذكاء وذوق وهمة تفتح النفس، يوفو فخور إنه يساعدك اليوم!"
+                : t.dashboard.subtitle}
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={openUpload}
+                className="yf-shine inline-flex min-h-[46px] items-center gap-2 rounded-2xl bg-white px-5 text-xs sm:text-sm font-bold text-slate-900 shadow-lg active:scale-[0.98] transition-transform"
+              >
+                <Upload className="h-4 w-4" />
+                {t.dashboard.uploadLecture}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCourseModalOpen(true)}
+                className="inline-flex min-h-[46px] items-center gap-2 rounded-2xl border border-white/20 bg-white/10 px-4 text-xs sm:text-sm font-semibold backdrop-blur hover:bg-white/15"
+              >
+                <FolderPlus className="h-4 w-4 text-teal-300" />
+                {t.dashboard.addCourse}
+              </button>
             </div>
           </div>
-          <span className="self-start sm:self-center rounded-full bg-amber-500/20 px-3 py-1 text-[11px] font-bold text-amber-600 dark:text-amber-300">
-            VIP • سارة
-          </span>
-        </div>
-      )}
 
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--fg-primary)]">
-            {currentUser
-              ? locale === "ar"
-                ? pickGender(
-                    studentGender,
-                    `هلا ${currentUser.name.split(" ")[0]}، جاهز تفرم اليوم؟`,
-                    `هلا ${currentUser.name.split(" ")[0]}، جاهزة تفرمين اليوم؟`
-                  )
-                : `${t.dashboard.title} — ${currentUser.name.split(" ")[0]}`
-              : t.dashboard.title}
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-[var(--fg-secondary)]">
-            {t.dashboard.subtitle}
-          </p>
+          <div className="relative hidden min-[420px]:block shrink-0">
+            <div className={`absolute inset-0 rounded-full blur-xl ${isSara ? "bg-pink-500/40" : "bg-teal-400/35"}`} />
+            <motion.img
+              src={mascot}
+              alt=""
+              animate={{ y: [0, -6, 0] }}
+              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+              className="relative h-20 w-20 sm:h-32 sm:w-32 rounded-full border-2 border-white/20 object-cover shadow-2xl"
+              draggable={false}
+            />
+            <span className="absolute bottom-1 end-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#0b1120] bg-emerald-400" />
+          </div>
         </div>
+      </motion.section>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setCourseModalOpen(true)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl card-surface px-4 text-xs font-semibold text-[var(--fg-primary)] hover:border-[var(--border-strong)]"
+      <section className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+        {stats.map(({ label, value, Icon, tone, bar }, i) => (
+          <motion.div
+            key={label}
+            {...fadeUp(i + 1)}
+            whileHover={{ y: -3 }}
+            className="card-surface min-w-0 rounded-3xl p-4 sm:p-5"
           >
-            <FolderPlus className="h-4 w-4 text-[var(--accent-primary)]" />
-            <span>{t.dashboard.addCourse}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setUCourseId(courses[0]?.id ?? "");
-              setUError("");
-              setUploadModalOpen(true);
-            }}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl brand-gradient px-4 text-xs font-semibold text-white shadow-sm"
-          >
-            <Upload className="h-4 w-4" />
-            <span>{t.dashboard.uploadLecture}</span>
-          </button>
-        </div>
-      </div>
-
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="card-surface rounded-2xl p-4 sm:p-5">
-          <div className="text-[11px] font-medium text-[var(--fg-muted)]">
-            {t.dashboard.totalLectures}
-          </div>
-          <div className="mt-1.5 font-display text-2xl font-bold text-[var(--fg-primary)] tabular-nums">
-            {lectures.length}
-          </div>
-        </div>
-        <div className="card-surface rounded-2xl p-4 sm:p-5">
-          <div className="text-[11px] font-medium text-[var(--fg-muted)]">
-            {t.dashboard.avgScore}
-          </div>
-          <div className="mt-1.5 font-display text-2xl font-bold text-[var(--accent-primary)] tabular-nums">
-            {avgScore}%
-          </div>
-        </div>
-        <div className="card-surface rounded-2xl p-4 sm:p-5">
-          <div className="text-[11px] font-medium text-[var(--fg-muted)]">
-            {t.dashboard.quizzesTaken}
-          </div>
-          <div className="mt-1.5 font-display text-2xl font-bold text-[var(--fg-primary)] tabular-nums">
-            {attempts.length}
-          </div>
-        </div>
-        <div className="card-surface rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-2">
-          <div>
-            <div className="text-[11px] font-medium text-[var(--fg-muted)]">
-              {t.dashboard.aiRemaining}
+            <div className="flex items-center justify-between gap-2">
+              <span className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl ${tone}`}>
+                <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
+              </span>
+              <span className="font-display text-xl sm:text-3xl font-extrabold text-[var(--fg-primary)] tabular-nums">{value}</span>
             </div>
-            <div className="mt-1.5 font-display text-2xl font-bold text-[var(--fg-primary)] tabular-nums">
-              {remaining}/{limit}
+            <div className="mt-3 truncate text-[11px] sm:text-xs font-semibold text-[var(--fg-muted)]">{label}</div>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+              <motion.div
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: Math.max(0.04, bar) }}
+                transition={{ delay: 0.3 + i * 0.08, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+                className="h-full origin-left rtl:origin-right rounded-full brand-gradient"
+              />
             </div>
-          </div>
-          <Zap className="h-5 w-5 text-teal-600 dark:text-teal-400 shrink-0" />
-        </div>
+          </motion.div>
+        ))}
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-12">
-        <div className="card-surface lg:col-span-6 rounded-2xl p-5 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-            <CheckCircle2 className="h-4 w-4" />
-            <span>{t.dashboard.strengthsTitle}</span>
+      {continueLecture && (
+        <motion.button
+          {...fadeUp(5)}
+          type="button"
+          onClick={() => openLecture(continueLecture.id, continueLecture.recommendedMode)}
+          className="group relative flex w-full min-w-0 items-center gap-3 sm:gap-4 overflow-hidden rounded-3xl border border-teal-500/30 bg-gradient-to-r from-teal-500/10 via-[var(--bg-surface)] to-blue-500/10 p-4 sm:p-5 text-start"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl brand-gradient text-white shadow-lg">
+            <PlayCircle className="h-6 w-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-bold text-[var(--accent-primary)]">
+              {ar ? "يوفو يقترح عليك تكمل هنا" : "Youfo suggests continuing here"}
+            </div>
+            <div className="truncate font-display text-sm sm:text-base font-bold text-[var(--fg-primary)]">
+              {continueLecture.title[locale]}
+            </div>
+            <div className="truncate text-[11px] text-[var(--fg-muted)]">
+              {t.workspace.suggestedBanner} {t.workspace.modes[continueLecture.recommendedMode]}
+            </div>
+          </div>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--bg-subtle)] text-[var(--fg-primary)] transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
+            <Arrow className="h-4 w-4" />
+          </span>
+        </motion.button>
+      )}
+
+      <section className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+        <motion.div {...fadeUp(6)} className="card-surface min-w-0 rounded-3xl p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-bold text-[var(--fg-primary)]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-500">
+                <CheckCircle2 className="h-4 w-4" />
+              </span>
+              {t.dashboard.strengthsTitle}
+            </div>
+            <span className="rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-bold text-emerald-500 tabular-nums">{strengths.length}</span>
           </div>
           {strengths.length === 0 ? (
-            <p className="text-xs text-[var(--fg-muted)]">{t.dashboard.noStrength}</p>
+            <p className="rounded-2xl bg-[var(--bg-subtle)] p-4 text-xs text-[var(--fg-muted)]">{t.dashboard.noStrength}</p>
           ) : (
             <div className="space-y-2">
-              {strengths.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => openLecture(l.id, "flashcards")}
-                  className="flex w-full items-center justify-between rounded-xl subtle-surface px-3.5 py-2.5 text-start text-xs font-semibold text-[var(--fg-primary)] hover:border-emerald-500/40"
-                >
-                  <span className="truncate">{l.title[locale]}</span>
-                  <span className="font-mono text-emerald-600 dark:text-emerald-400 tabular-nums shrink-0 ms-2">
-                    {l.lastScore ?? 90}%
-                  </span>
-                </button>
-              ))}
+              {strengths.map((l) => {
+                const sc = l.lastScore ?? 90;
+                return (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => openLecture(l.id, "flashcards")}
+                    className="block w-full rounded-2xl subtle-surface px-3.5 py-3 text-start hover:border-emerald-500/40 transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--fg-primary)]">
+                      <span className="truncate">{l.title[locale]}</span>
+                      <span className="shrink-0 font-mono text-emerald-500 tabular-nums">{sc}%</span>
+                    </div>
+                    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[var(--bg-base)]">
+                      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${sc}%` }} />
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
-        </div>
+        </motion.div>
 
-        <div className="card-surface lg:col-span-6 rounded-2xl p-5 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-amber-600 dark:text-amber-400">
-            <AlertTriangle className="h-4 w-4" />
-            <span>{t.dashboard.weaknessesTitle}</span>
+        <motion.div {...fadeUp(7)} className="card-surface min-w-0 rounded-3xl p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-sm font-bold text-[var(--fg-primary)]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/12 text-amber-500">
+                <AlertTriangle className="h-4 w-4" />
+              </span>
+              {t.dashboard.weaknessesTitle}
+            </div>
+            <span className="rounded-full bg-amber-500/12 px-2.5 py-0.5 text-[11px] font-bold text-amber-500 tabular-nums">{weaknesses.length}</span>
           </div>
           {weaknesses.length === 0 ? (
-            <p className="text-xs text-[var(--fg-muted)]">{t.dashboard.noWeakness}</p>
+            <p className="rounded-2xl bg-[var(--bg-subtle)] p-4 text-xs text-[var(--fg-muted)]">{t.dashboard.noWeakness}</p>
           ) : (
             <div className="space-y-2">
               {weaknesses.map((l) => (
@@ -332,115 +421,139 @@ export function DashboardView() {
                   key={l.id}
                   type="button"
                   onClick={() => openLecture(l.id, l.recommendedMode)}
-                  className="flex w-full items-center justify-between rounded-xl border border-amber-500/25 bg-amber-500/8 px-3.5 py-2.5 text-start text-xs font-semibold text-[var(--fg-primary)]"
+                  className="flex w-full items-center gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] px-3.5 py-3 text-start hover:border-amber-500/50 transition-colors"
                 >
-                  <div className="min-w-0">
-                    <div className="truncate">{l.title[locale]}</div>
-                    <div className="mt-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
-                      {t.dashboard.recommendationsTitle}: {t.workspace.modes[l.recommendedMode]}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-semibold text-[var(--fg-primary)]">{l.title[locale]}</div>
+                    <div className="mt-0.5 truncate text-[11px] font-medium text-amber-600 dark:text-amber-300">
+                      {ar ? "راجعها بـ" : "Review via"} {t.workspace.modes[l.recommendedMode]}
                     </div>
                   </div>
-                  <TrendingUp className="h-4 w-4 text-amber-600 shrink-0 ms-2" />
+                  <TrendingUp className="h-4 w-4 shrink-0 text-amber-500" />
                 </button>
               ))}
             </div>
           )}
-        </div>
+        </motion.div>
       </section>
 
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-lg font-bold text-[var(--fg-primary)]">
-            {t.dashboard.lecturesTitle}
-          </h2>
-          <div className="flex gap-1.5 overflow-x-auto pb-1 overscroll-contain">
-            <button
-              type="button"
-              onClick={() => setSelectedCourseId("all")}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                selectedCourseId === "all"
-                  ? "brand-gradient text-white"
-                  : "subtle-surface text-[var(--fg-secondary)]"
-              }`}
-            >
-              {t.dashboard.allCourses}
-            </button>
-            {courses.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setSelectedCourseId(c.id)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                  selectedCourseId === c.id
-                    ? "brand-gradient text-white"
-                    : "subtle-surface text-[var(--fg-secondary)]"
-                }`}
-              >
-                {c.code}
-              </button>
-            ))}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[var(--fg-primary)]">{t.dashboard.lecturesTitle}</h2>
+            <span className="text-xs font-semibold text-[var(--fg-muted)] tabular-nums">
+              {filteredLectures.length} {ar ? "محاضرة" : "lectures"}
+            </span>
+          </div>
+          <div className="-mx-3 px-3 sm:mx-0 sm:px-0 flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none]">
+            {[{ id: "all", label: t.dashboard.allCourses }, ...courses.map((c) => ({ id: c.id, label: c.code }))].map((opt) => {
+              const active = selectedCourseId === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSelectedCourseId(opt.id)}
+                  className={`relative shrink-0 min-h-[40px] rounded-full px-4 text-xs font-bold transition-colors ${
+                    active ? "text-white" : "subtle-surface text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="course-pill"
+                      className="absolute inset-0 rounded-full brand-gradient shadow-md"
+                      transition={{ type: "spring", stiffness: 320, damping: 30 }}
+                    />
+                  )}
+                  <span className="relative">{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {filteredLectures.map((lec) => {
-            const course = courses.find((c) => c.id === lec.courseId);
-            const Icon =
-              lec.sourceType === "PPT"
-                ? Presentation
-                : lec.sourceType === "VIDEO"
-                  ? Video
-                  : FileText;
-
-            return (
-              <div
-                key={lec.id}
-                className="card-surface flex flex-col justify-between rounded-2xl p-5 space-y-4"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white"
-                      style={{ backgroundColor: course?.color ?? "#0F766E" }}
-                    >
-                      <BookOpen className="h-3 w-3" />
-                      {course?.code ?? "CS"}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[var(--fg-muted)]">
-                      <Icon className="h-3.5 w-3.5" />
-                      {lec.sourceType}
-                    </span>
-                  </div>
-
-                  <h3 className="font-display text-base font-bold leading-snug text-[var(--fg-primary)]">
-                    {lec.title[locale]}
-                  </h3>
-
-                  <p className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-[11px] leading-relaxed text-[var(--fg-primary)]">
-                    <Sparkles className="inline h-3 w-3 text-[var(--accent-primary)] me-1" />
-                    {t.workspace.suggestedBanner}{" "}
-                    <span className="font-bold text-[var(--accent-primary)]">
-                      {t.workspace.modes[lec.recommendedMode]}
-                    </span>
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
-                  <span className="text-[11px] text-[var(--fg-muted)]">
-                    {lec.durationOrPages}
-                  </span>
-                  <button
+        {filteredLectures.length === 0 ? (
+          <button
+            type="button"
+            onClick={openUpload}
+            className="flex w-full flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-[var(--border-strong)] p-10 text-center hover:border-[var(--accent-primary)] transition-colors"
+          >
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-primary)]">
+              <Upload className="h-6 w-6" />
+            </span>
+            <span className="text-sm font-bold text-[var(--fg-primary)]">
+              {ar ? "ما فيه محاضرات هنا — ارفع أول وحدة!" : "No lectures here — upload your first!"}
+            </span>
+          </button>
+        ) : (
+          <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <AnimatePresence mode="popLayout">
+              {filteredLectures.map((lec, i) => {
+                const course = courses.find((c) => c.id === lec.courseId);
+                const color = course?.color ?? "#0F766E";
+                const Icon = lec.sourceType === "PPT" ? Presentation : lec.sourceType === "VIDEO" ? Video : FileText;
+                return (
+                  <motion.button
+                    layout
+                    key={lec.id}
                     type="button"
+                    initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ delay: Math.min(i, 6) * 0.04, type: "spring", stiffness: 320, damping: 30 }}
+                    whileHover={{ y: -4 }}
                     onClick={() => openLecture(lec.id)}
-                    className="inline-flex min-h-[36px] items-center rounded-xl brand-gradient px-4 text-xs font-semibold text-white hover:opacity-95"
+                    className="group card-surface relative flex min-w-0 flex-col overflow-hidden rounded-3xl text-start"
                   >
-                    {t.dashboard.openStudy}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                    <div className="relative h-20 overflow-hidden" style={{ background: `linear-gradient(135deg, ${color}, ${color}55)` }}>
+                      <div className="absolute inset-0 yf-grid-bg opacity-30" />
+                      <Icon className="absolute -bottom-3 end-3 h-20 w-20 text-white/15 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6" />
+                      <div className="absolute top-3 inset-x-3 flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-black/25 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
+                          <BookOpen className="h-3 w-3" />
+                          {course?.code ?? "CS"}
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-black/25 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur">
+                          <Icon className="h-3 w-3" />
+                          {lec.sourceType}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+                      <h3 className="line-clamp-2 font-display text-[15px] font-bold leading-snug text-[var(--fg-primary)]">
+                        {lec.title[locale]}
+                      </h3>
+                      <div className="inline-flex w-fit max-w-full items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary)]">
+                        <Sparkles className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{t.workspace.modes[lec.recommendedMode]}</span>
+                      </div>
+                      {typeof lec.lastScore === "number" && (
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[10px] font-semibold text-[var(--fg-muted)]">
+                            <span>{ar ? "آخر نتيجة" : "Last score"}</span>
+                            <span className="tabular-nums">{lec.lastScore}%</span>
+                          </div>
+                          <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                            <div className="h-full rounded-full brand-gradient" style={{ width: `${lec.lastScore}%` }} />
+                          </div>
+                        </div>
+                      )}
+                      <div className="mt-auto flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+                        <span className="inline-flex items-center gap-1 text-[11px] text-[var(--fg-muted)]">
+                          <Clock className="h-3.5 w-3.5" />
+                          {lec.durationOrPages}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--accent-primary)]">
+                          {t.dashboard.openStudy}
+                          <Arrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+                        </span>
+                      </div>
+                    </div>
+                  </motion.button>
+                );
+              })}
+            </AnimatePresence>
+          </div>
+        )}
       </section>
 
       <ModalPortal
@@ -535,7 +648,7 @@ export function DashboardView() {
               >
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.code} — {c.title[locale]}
+                    {c.code} â€” {c.title[locale]}
                   </option>
                 ))}
               </select>
@@ -559,6 +672,20 @@ export function DashboardView() {
             <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
               {t.dashboard.uploadHint}
             </label>
+            <label
+              className={`flex min-h-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-4 text-center transition-colors ${
+                uFileObj
+                  ? "border-emerald-500/50 bg-emerald-500/5"
+                  : "border-[var(--border-strong)] hover:border-[var(--accent-primary)] hover:bg-[var(--accent-soft)]"
+              }`}
+            >
+              <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${uFileObj ? "bg-emerald-500/15 text-emerald-500" : "bg-[var(--accent-soft)] text-[var(--accent-primary)]"}`}>
+                {uFileObj ? <CheckCircle2 className="h-5 w-5" /> : <CloudUpload className="h-5 w-5" />}
+              </span>
+              <span className="max-w-full truncate text-xs font-bold text-[var(--fg-primary)]">
+                {uFileObj ? uFileObj.name : locale === "ar" ? "اضغط واختر ملف المحاضرة" : "Tap to choose a lecture file"}
+              </span>
+              <span className="text-[11px] text-[var(--fg-muted)]">PDF • PPTX • MP4 • MP3 • TXT</span>
             <input
               type="file"
               accept=".pdf,.ppt,.pptx,.txt,.md,.mp4,.mov,.mp3"
@@ -574,13 +701,14 @@ export function DashboardView() {
                   else setUType("PDF");
                 }
               }}
-              className="block w-full rounded-xl subtle-surface p-2.5 text-xs text-[var(--fg-secondary)]"
+              className="sr-only"
             />
+            </label>
           </div>
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
               {locale === "ar"
-                ? "أو الصق نص المحاضرة مباشرة للتحليل الفوري:"
+                ? "ط£ظˆ ط§ظ„طµظ‚ ظ†طµ ط§ظ„ظ…ط­ط§ط¶ط±ط© ظ…ط¨ط§ط´ط±ط© ظ„ظ„طھط­ظ„ظٹظ„ ط§ظ„ظپظˆط±ظٹ:"
                 : "Or paste lecture text directly:"}
             </label>
             <textarea
@@ -589,7 +717,7 @@ export function DashboardView() {
               onChange={(e) => setURawText(e.target.value)}
               placeholder={
                 locale === "ar"
-                  ? "الصق فقرات المحاضرة أو السلايدات هنا..."
+                  ? "ط§ظ„طµظ‚ ظپظ‚ط±ط§طھ ط§ظ„ظ…ط­ط§ط¶ط±ط© ط£ظˆ ط§ظ„ط³ظ„ط§ظٹط¯ط§طھ ظ‡ظ†ط§..."
                   : "Paste your lecture paragraphs or slides here..."
               }
               className="w-full rounded-xl subtle-surface p-3 text-xs text-[var(--fg-primary)] focus:outline-none"
@@ -627,7 +755,7 @@ export function DashboardView() {
             >
               {uLoading
                 ? locale === "ar"
-                  ? "جاري استخراج النص وتحليل المحاضرة..."
+                  ? "ط¬ط§ط±ظٹ ط§ط³طھط®ط±ط§ط¬ ط§ظ„ظ†طµ ظˆطھط­ظ„ظٹظ„ ط§ظ„ظ…ط­ط§ط¶ط±ط©..."
                   : "Extracting & analyzing..."
                 : t.dashboard.startAnalysis}
             </button>
@@ -670,10 +798,10 @@ export function DashboardView() {
                       <h3 className="font-display text-base sm:text-lg font-bold text-[var(--fg-primary)]">
                         {analysisStep >= 4
                           ? locale === "ar"
-                            ? "جهزت محاضرتك! جاري فتحها..."
-                            : "Lecture ready — opening now!"
+                            ? "ط¬ظ‡ط²طھ ظ…ط­ط§ط¶ط±طھظƒ! ط¬ط§ط±ظٹ ظپطھط­ظ‡ط§..."
+                            : "Lecture ready â€” opening now!"
                           : locale === "ar"
-                            ? "يوفو قاعد يحلل محاضرتك..."
+                            ? "ظٹظˆظپظˆ ظ‚ط§ط¹ط¯ ظٹط­ظ„ظ„ ظ…ط­ط§ط¶ط±طھظƒ..."
                             : "Youfo is analyzing your lecture..."}
                       </h3>
                       <p className="truncate text-xs text-[var(--fg-muted)]">{uTitle || uFile}</p>
@@ -692,10 +820,10 @@ export function DashboardView() {
                   <div className="space-y-2.5">
                     {(locale === "ar"
                       ? [
-                          "استخراج النص من الملف",
-                          "تحليل الأفكار والمفاهيم الأساسية",
-                          "بناء المخرجات الستة (ملخص، شرح، أمثلة، خريطة، بطاقات، اختبار)",
-                          "تخصيص التوصيات التكيفية على مستواك",
+                          "ط§ط³طھط®ط±ط§ط¬ ط§ظ„ظ†طµ ظ…ظ† ط§ظ„ظ…ظ„ظپ",
+                          "طھط­ظ„ظٹظ„ ط§ظ„ط£ظپظƒط§ط± ظˆط§ظ„ظ…ظپط§ظ‡ظٹظ… ط§ظ„ط£ط³ط§ط³ظٹط©",
+                          "ط¨ظ†ط§ط، ط§ظ„ظ…ط®ط±ط¬ط§طھ ط§ظ„ط³طھط© (ظ…ظ„ط®طµطŒ ط´ط±ط­طŒ ط£ظ…ط«ظ„ط©طŒ ط®ط±ظٹط·ط©طŒ ط¨ط·ط§ظ‚ط§طھطŒ ط§ط®طھط¨ط§ط±)",
+                          "طھط®طµظٹطµ ط§ظ„طھظˆطµظٹط§طھ ط§ظ„طھظƒظٹظپظٹط© ط¹ظ„ظ‰ ظ…ط³طھظˆط§ظƒ",
                         ]
                       : [
                           "Extracting text from file",
