@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Bot, Send, Sparkles, X, Zap } from "lucide-react";
 import { useSystem } from "@/context/SystemContext";
 import { getDict } from "@/lib/i18n";
+import { detectGenderFromName, isSaraName, pickGender } from "@/lib/gender";
 import type { LectureItem } from "@/lib/types";
 
 interface Message {
@@ -51,17 +52,30 @@ export function AssistantDrawer({
   }, [open, onClose]);
 
   useEffect(() => {
+    const gender = detectGenderFromName(currentUser?.name ?? "");
+    const isSara = isSaraName(currentUser?.name ?? "");
+    const firstName = currentUser?.name?.split(" ")[0] ?? "";
+    const greetingAr = isSara
+      ? `يا هلا ومرحبا يا سارة! 👑✨ نوّرتي محاضرة «${lecture.title.ar}» — ما شاء الله عليكِ ذوق وذكاء، اسأليني أي شي وتبشرين بالزبدة!`
+      : firstName
+        ? pickGender(
+            gender,
+            `هلا والله يا ${firstName}! أنا يوفو، حاضر لك بمحاضرة «${lecture.title.ar}» — اسألني أي شي وبجاوبك من نفس المحاضرة!`,
+            `هلا والله يا ${firstName}! أنا يوفو، حاضرة لكِ بمحاضرة «${lecture.title.ar}» — اسأليني أي شي وبجاوبك من نفس المحاضرة!`
+          )
+        : `هلا والله! أنا يوفو، مساعدك لمحاضرة «${lecture.title.ar}» — اسألني أي شي وبجاوبك من نفس المحتوى!`;
+
     setMessages([
       {
         id: `init-${lecture.id}-${locale}`,
         role: "assistant",
         content:
           locale === "ar"
-            ? `أهلاً بك! أنا المساعد الذكي لمحاضرة «${lecture.title.ar}». أسئلتي وإجاباتي مقيدة بمحتوى هذه المحاضرة فقط.`
-            : `Welcome! I'm your lecture-grounded assistant for "${lecture.title.en}".`,
+            ? greetingAr
+            : `Welcome! I'm Youfo for "${lecture.title.en}". Ask me anything strictly grounded in this lecture.`,
       },
     ]);
-  }, [lecture.id, lecture.title.ar, lecture.title.en, locale]);
+  }, [lecture.id, lecture.title.ar, lecture.title.en, locale, currentUser?.name]);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -97,7 +111,7 @@ export function AssistantDrawer({
           lectureSummary: lecture.summaryPoints.map((p) => p[locale]).join(" | "),
           styleLabel: currentUser?.assessment?.preference ?? "structured",
           studentName: currentUser?.name ?? "",
-          studentGender: "male",
+          studentGender: detectGenderFromName(currentUser?.name ?? ""),
           locale,
         }),
       });
@@ -214,6 +228,24 @@ export function AssistantDrawer({
                   <span>{locale === "ar" ? "جاري تحليل محتوى المحاضرة..." : "Analyzing lecture content..."}</span>
                 </div>
               )}
+            </div>
+
+            <div className="border-t border-[var(--border-hairline)] px-4 pt-2.5 pb-1 shrink-0">
+              <div className="flex gap-1.5 overflow-x-auto pb-1 overscroll-contain">
+                {(locale === "ar"
+                  ? ["لخصها بـ 3 نقاط", "بسطها كأني مبتدئ", "عطني مثال من الواقع", "اسألني سؤال فخ"]
+                  : ["3-bullet summary", "Explain simply", "Real-world example", "Quiz trap"]
+                ).map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => sendMessage(chip)}
+                    className="shrink-0 rounded-full subtle-surface px-3 py-1.5 text-[11px] font-semibold text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <form

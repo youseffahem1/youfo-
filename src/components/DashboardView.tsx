@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
+  Crown,
   FileText,
   FolderPlus,
   Presentation,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { useSystem } from "@/context/SystemContext";
 import { getDict } from "@/lib/i18n";
+import { detectGenderFromName, isSaraName, pickGender } from "@/lib/gender";
 import { ModalPortal } from "./ModalPortal";
 
 export function DashboardView() {
@@ -157,13 +159,44 @@ export function DashboardView() {
     if (res.lecture) openLecture(res.lecture.id);
   };
 
+  const studentGender = detectGenderFromName(currentUser?.name ?? "");
+  const isSara = isSaraName(currentUser?.name ?? "");
+
   return (
     <main className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {isSara && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-3xl border border-amber-500/35 bg-amber-500/10 p-4 sm:p-5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-500">
+              <Crown className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="font-display text-sm sm:text-base font-bold text-[var(--fg-primary)]">
+                نوّرتي المنصة يا سارة! 👑✨
+              </div>
+              <p className="mt-0.5 text-xs text-[var(--fg-secondary)]">
+                ما شاء الله عليكِ — ذكاء وذوق وهمة تفتح النفس، يوفو فخور إنه يساعدك!
+              </p>
+            </div>
+          </div>
+          <span className="self-start sm:self-center rounded-full bg-amber-500/20 px-3 py-1 text-[11px] font-bold text-amber-600 dark:text-amber-300">
+            VIP • سارة
+          </span>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--fg-primary)]">
-            {t.dashboard.title}
-            {currentUser ? ` — ${currentUser.name.split(" ")[0]}` : ""}
+            {currentUser
+              ? locale === "ar"
+                ? pickGender(
+                    studentGender,
+                    `هلا ${currentUser.name.split(" ")[0]}، جاهز تفرم اليوم؟`,
+                    `هلا ${currentUser.name.split(" ")[0]}، جاهزة تفرمين اليوم؟`
+                  )
+                : `${t.dashboard.title} — ${currentUser.name.split(" ")[0]}`
+              : t.dashboard.title}
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[var(--fg-secondary)]">
             {t.dashboard.subtitle}

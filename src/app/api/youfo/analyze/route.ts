@@ -100,8 +100,8 @@ function buildFallbackLecture(
     analyzedAt: new Date().toISOString().slice(0, 10),
     recommendedMode: preferredMode,
     recommendationReason: {
-      ar: "تم استخراج النص الفعلي من ملفك وتنظيمه. لإثراء الشرح والاختبارات بالذكاء الاصطناعي الكامل، أضف مفتاح GEMINI_API_KEY أو GROQ_API_KEY.",
-      en: "Extracted directly from your file. Add GEMINI_API_KEY or GROQ_API_KEY for full AI-generated quizzes and mind maps.",
+      ar: "تم استخراج النص الفعلي من ملفك وتنظيمه عبر «يوفو». يمكنك تغيير أسلوب العرض في أي وقت.",
+      en: "Extracted directly from your file and structured by Youfo. Switch modes anytime.",
     },
     summaryParagraph: { ar: summaryBody.slice(0, 600), en: summaryBody.slice(0, 600) },
     summaryPoints: keyPoints,
@@ -413,8 +413,8 @@ ${clipped}`;
         analyzedAt: new Date().toISOString().slice(0, 10),
         recommendedMode: preferredMode,
         recommendationReason: {
-          ar: `تم تحليل محتوى الملف فعلياً عبر (${aiRes.provider}) واقتراح أسلوب العرض المناسب لتفضيلك.`,
-          en: `Analyzed directly from your file via ${aiRes.provider} and tailored to your preference.`,
+          ar: "تم تحليل محتوى الملف فعلياً عبر «يوفو» واقتراح أسلوب العرض المناسب لتفضيلك.",
+          en: "Analyzed directly from your file by Youfo and tailored to your preference.",
         },
         summaryParagraph: toBi(d.summaryParagraph),
         summaryPoints: Array.isArray(d.summaryPoints)

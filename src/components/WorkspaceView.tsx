@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
   ArrowRight,
@@ -171,7 +171,8 @@ export function WorkspaceView() {
             <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
             <p className="text-[var(--fg-primary)] leading-relaxed">
               <span className="font-bold">{t.workspace.suggestedBanner}</span>{" "}
-              {activeLecture.recommendationReason[locale]}
+              {activeLecture.recommendationReason[locale]
+                .replace(/\(groq\)|\(gemini\)|\(openrouter\)|\(lmstudio\)|groq|gemini|openrouter|lmstudio/gi, "يوفو")}
             </p>
           </div>
           {activeMode !== activeLecture.recommendedMode && (
@@ -207,6 +208,15 @@ export function WorkspaceView() {
         </div>
       </section>
 
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={`${activeLecture.id}-${activeMode}`}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.22 }}
+          className="space-y-4"
+        >
       {activeMode === "summary" && (
         <section className="card-surface print-card rounded-3xl p-6 sm:p-8 space-y-5">
           <h2 className="font-display text-lg font-bold text-[var(--fg-primary)]">
@@ -495,6 +505,8 @@ export function WorkspaceView() {
           </div>
         </section>
       )}
+        </motion.div>
+      </AnimatePresence>
 
       <AssistantDrawer
         open={assistantOpen}

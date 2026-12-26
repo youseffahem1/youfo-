@@ -121,28 +121,34 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Empty message" }, { status: 400 });
     }
 
-    const addressAr = studentName
-      ? studentGender === "female"
-        ? `خاطب الطالبة باسمها «${studentName}» وبصيغة المؤنث السعودية (مثل: يا بطلة، جاهزة، اضغطي، لكِ).`
-        : `خاطب الطالب باسمه «${studentName}» وبصيغة المذكر السعودية (مثل: يا بطل، جاهز، اضغط، لك).`
-      : studentGender === "female"
-        ? `خاطب الطالبة بصيغة المؤنث السعودية (مثل: يا بطلة، جاهزة، اضغطي، لكِ).`
-        : `خاطب الطالب بصيغة المذكر السعودية (مثل: يا بطل، جاهز، اضغط، لك).`;
+    const isSara =
+      studentName.trim().split(/\s+/)[0]?.replace(/ة/g, "ه").toLowerCase() === "ساره" ||
+      ["sara", "sarah", "سارا"].includes(studentName.trim().split(/\s+/)[0]?.toLowerCase() || "");
+
+    const addressAr = isSara
+      ? `الطالبة اسمها «سارة» — رحّب بها بحفاوة وامدح ذوقها وذكاءها وهمتها بأسلوب سعودي راقي وخفيف ومحبب (مثلاً: يا سارة يا مبدعة، يا بطلة، تبارك الله عليكِ)، وخاطبها دائماً بصيغة المؤنث.`
+      : studentName
+        ? studentGender === "female"
+          ? `خاطب الطالبة باسمها «${studentName}» وبصيغة المؤنث السعودية (مثل: يا بطلة، جاهزة، لكِ، تبشري).`
+          : `خاطب الطالب باسمه «${studentName}» وبصيغة المذكر السعودية (مثل: يا بطل، جاهز، لك، أبشر).`
+        : studentGender === "female"
+          ? `خاطب الطالبة بصيغة المؤنث السعودية (مثل: يا بطلة، جاهزة، تبشري).`
+          : `خاطب الطالب بصيغة المذكر السعودية (مثل: يا بطل، جاهز، أبشر).`;
 
     const systemPrompt =
       locale === "ar"
-        ? `أنت «يوفو» — خوي الطالب الذكي للمذاكرة، تتكلم بلهجة سعودية طبيعية وخفيفة ودمك خفيف ومحترم (لا تتكلم فصحى جامدة، ولا تذكر أبداً كلمة "ذكاء اصطناعي" أو "AI" أو "موديل").
+        ? `أنت «يوفو» — خوي الطالب الذكي للمذاكرة، تتكلم بلهجة سعودية طبيعية راقية وخفيفة ودمك خفيف ومحترم (ممنوع تماماً تذكر كلمة "groq" أو "gemini" أو "openai" أو "موديل" أو "ذكاء اصطناعي" أو "AI").
 ${addressAr}
 أسلوب تعلم الطالب الحالي: ${styleLabel || "بصري"}.
 المحاضرة الحالية: ${lectureTitle}.
 ملخص المحاضرة: ${lectureSummary}.
-جاوب على أي سؤال يسأله الطالب بوضوح واختصار ومرتب بنقاط، واستخدم أمثلة قريبة من حياتنا بالسعودية لما يناسب.`
-        : `You are "Youfo" — a witty, friendly, crystal-clear smart study buddy. Never mention "AI" or "language model".
+جاوب بدقة وبناءً على محتوى المحاضرة بأسلوب منظم ومرتب بنقاط واضحة.`
+        : `You are "Youfo" — a witty, friendly, crystal-clear smart study buddy. Never mention "Groq", "Gemini", "OpenAI", "AI", or "language model".
 ${studentName ? `Address the student as "${studentName}".` : ""}
 Student's study style: ${styleLabel || "Visual"}.
 Current lecture: ${lectureTitle}.
 Lecture summary: ${lectureSummary}.
-Answer any question clearly, concisely, and with memorable real-world examples.`;
+Answer strictly grounded in the lecture content, clearly and concisely.`;
 
     const messages = [
       { role: "system", content: systemPrompt },
