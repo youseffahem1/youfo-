@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_Arabic, Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { AppProvider } from "@/context/AppContext";
+import { SystemProvider } from "@/context/SystemContext";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -25,21 +25,21 @@ const ibmArabic = IBM_Plex_Sans_Arabic({
 });
 
 export const metadata: Metadata = {
-  title: "يوفو | Youfo — خويّك الذكي للمذاكرة",
+  title: "أكاديميا AI — نظام تعليمي ذكي قائم على الويب",
   description:
-    "ارفع أي PDF أو سلايدات أو فيديو، ويوفو يحلل طريقتك ويحولها لملاحظات رايقة وخريطة تفاعلية وأمثلة من الواقع وأسئلة متجددة بلهجتنا.",
+    "منصة جامعية ذكية مستقلة تحلل المحاضرات وتكيف الشروحات والملخصات والخرائط الذهنية والاختبارات حسب مستوى الطالب وأدائه.",
 };
 
-const THEME_INIT_SCRIPT = `
+const INIT_SCRIPT = `
 (function() {
   try {
-    var t = localStorage.getItem('noor-theme');
-    if (t === 'light') {
-      document.documentElement.classList.remove('dark');
-    } else {
+    var t = localStorage.getItem('academia-theme');
+    if (t === 'dark') {
       document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
     }
-    var l = localStorage.getItem('noor-locale');
+    var l = localStorage.getItem('academia-locale');
     if (l === 'en') {
       document.documentElement.dir = 'ltr';
       document.documentElement.lang = 'en';
@@ -47,9 +47,7 @@ const THEME_INIT_SCRIPT = `
       document.documentElement.dir = 'rtl';
       document.documentElement.lang = 'ar';
     }
-  } catch (e) {
-    document.documentElement.classList.add('dark');
-  }
+  } catch (e) {}
 })();
 `;
 
@@ -63,14 +61,14 @@ export default function RootLayout({
       lang="ar"
       dir="rtl"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${inter.variable} ${ibmArabic.variable} dark`}
+      className={`${plusJakarta.variable} ${inter.variable} ${ibmArabic.variable}`}
     >
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen antialiased overflow-x-clip">
-        <AppProvider>{children}</AppProvider>
+        <SystemProvider>{children}</SystemProvider>
       </body>
     </html>
   );

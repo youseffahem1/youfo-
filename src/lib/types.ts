@@ -1,137 +1,142 @@
-export type Locale = "en" | "ar";
-export type Theme = "dark" | "light";
-export type StudentGender = "male" | "female";
-export type AppView = "landing" | "onboarding" | "dashboard" | "workspace";
+export type Locale = "ar" | "en";
+export type Theme = "light" | "dark";
+export type UserRole = "student" | "admin";
+export type PlanTier = "free" | "pro";
+export type AppPage =
+  | "landing"
+  | "auth"
+  | "assessment"
+  | "dashboard"
+  | "workspace"
+  | "pricing"
+  | "admin"
+  | "profile";
 
-export type LearningStyleId = "visual" | "applied" | "story" | "structured";
-export type WorkspaceTabId = "notes" | "map" | "applied" | "recall";
+export type LearningMode = "summary" | "detailed" | "examples" | "mindmap" | "quiz" | "flashcards";
+export type StudentLevel = "beginner" | "intermediate" | "advanced";
+export type PreferenceStyle = "visual" | "practical" | "structured" | "interactive";
 
-export interface LocalizedText {
-  en: string;
+export interface BiText {
   ar: string;
+  en: string;
 }
 
-export interface LearningStyleMeta {
-  id: LearningStyleId;
-  label: LocalizedText;
-  shortLabel: LocalizedText;
-  tagline: LocalizedText;
-  description: LocalizedText;
-  strengths: LocalizedText[];
-  recommendedFormat: LocalizedText;
-  accentHex: string;
-  accentToHex: string;
-}
-
-export interface OnboardingOption {
+export interface UserAccount {
   id: string;
-  style: LearningStyleId;
-  label: LocalizedText;
-  hint: LocalizedText;
+  name: string;
+  email: string;
+  role: UserRole;
+  plan: PlanTier;
+  major: string;
+  academicLevel: string;
+  status: "active" | "suspended";
+  aiUsedToday: number;
+  joinedAt: string;
+  assessment?: AssessmentResult;
 }
 
-export interface OnboardingQuestion {
-  id: string;
-  eyebrow: LocalizedText;
-  prompt: LocalizedText;
-  options: OnboardingOption[];
-}
-
-export interface LivePreviewSnippet {
-  topic: LocalizedText;
-  source: LocalizedText;
-  styles: Record<
-    LearningStyleId,
-    {
-      headline: LocalizedText;
-      body: LocalizedText;
-      calloutLabel: LocalizedText;
-      calloutValue: LocalizedText;
-      points: LocalizedText[];
-    }
-  >;
-}
-
-export interface NoteSection {
-  id: string;
-  title: LocalizedText;
-  body: LocalizedText;
-  formula?: string;
-  callout?: {
-    kind: "insight" | "warning" | "takeaway";
-    title: LocalizedText;
-    text: LocalizedText;
-  };
-  bullets: LocalizedText[];
-}
-
-export interface ConceptNode {
-  id: string;
-  label: LocalizedText;
-  role: LocalizedText;
-  summary: LocalizedText;
-  x: number;
-  y: number;
-  tier: "root" | "core" | "leaf";
-  connections: string[];
-}
-
-export interface AppliedScenario {
-  id: string;
-  badge: LocalizedText;
-  title: LocalizedText;
-  context: LocalizedText;
-  challenge: LocalizedText;
-  solution: LocalizedText;
-  metric: {
-    label: LocalizedText;
-    value: string;
-  };
-  steps: LocalizedText[];
-}
-
-export interface Flashcard {
-  id: string;
-  front: LocalizedText;
-  back: LocalizedText;
-  tag: LocalizedText;
-}
-
-export interface QuizQuestion {
-  id: string;
-  question: LocalizedText;
-  options: LocalizedText[];
-  correctIndex: number;
-  explanation: LocalizedText;
-}
-
-export interface Lecture {
-  id: string;
-  title: LocalizedText;
-  subtitle: LocalizedText;
-  subject: LocalizedText;
-  sourceType: "PDF" | "PPTX" | "MP4";
-  duration: string;
-  pageCount: number;
-  mastery: number;
-  lastStudied: LocalizedText;
-  keyTakeaways: LocalizedText[];
-  notes: NoteSection[];
-  conceptMap: ConceptNode[];
-  scenarios: AppliedScenario[];
-  flashcards: Flashcard[];
-  quiz: QuizQuestion[];
-}
-
-export interface LearningDNAProfile {
-  dominant: LearningStyleId;
-  scores: Record<LearningStyleId, number>;
+export interface AssessmentResult {
+  level: StudentLevel;
+  preference: PreferenceStyle;
+  goal: BiText;
+  recommendedMode: LearningMode;
+  scores: Record<PreferenceStyle, number>;
   completedAt: string;
 }
 
-export interface ChatMessage {
+export interface DetailedSection {
   id: string;
-  role: "user" | "assistant";
-  content: string;
-  timestamp: string;
+  heading: BiText;
+  body: BiText;
+  keyPoint?: BiText;
+}
+
+export interface AppliedExample {
+  id: string;
+  title: BiText;
+  scenario: BiText;
+  solution: BiText;
+  takeaway: BiText;
+}
+
+export interface MindMapNode {
+  id: string;
+  label: BiText;
+  description: BiText;
+  tier: "root" | "branch" | "leaf";
+  x: number;
+  y: number;
+  links: string[];
+}
+
+export interface FlashcardItem {
+  id: string;
+  front: BiText;
+  back: BiText;
+  topic: BiText;
+}
+
+export interface QuizItem {
+  id: string;
+  question: BiText;
+  options: BiText[];
+  correctIndex: number;
+  explanation: BiText;
+}
+
+export interface LectureItem {
+  id: string;
+  courseId: string;
+  title: BiText;
+  sourceType: "PDF" | "PPT" | "VIDEO";
+  fileName: string;
+  durationOrPages: string;
+  analyzedAt: string;
+  recommendedMode: LearningMode;
+  recommendationReason: BiText;
+  lastScore?: number;
+  summaryPoints: BiText[];
+  summaryParagraph: BiText;
+  detailedSections: DetailedSection[];
+  examples: AppliedExample[];
+  mindMap: MindMapNode[];
+  flashcards: FlashcardItem[];
+  quiz: QuizItem[];
+}
+
+export interface CourseItem {
+  id: string;
+  code: string;
+  title: BiText;
+  instructor: BiText;
+  color: string;
+}
+
+export interface QuizAttempt {
+  id: string;
+  lectureId: string;
+  courseId: string;
+  score: number;
+  correct: number;
+  total: number;
+  date: string;
+}
+
+export interface PaymentRecord {
+  id: string;
+  userId: string;
+  userName: string;
+  planName: string;
+  amountSar: number;
+  method: "Mada" | "Visa" | "Apple Pay";
+  status: "paid" | "refunded";
+  date: string;
+}
+
+export interface SystemSettings {
+  freeDailyLimit: number;
+  proDailyLimit: number;
+  proPriceSar: number;
+  pdfProOnly: boolean;
+  allowRegistration: boolean;
 }

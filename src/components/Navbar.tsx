@@ -1,153 +1,184 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
-import { Languages, Moon, Sparkles, Sun } from "lucide-react";
-import { useApp } from "@/context/AppContext";
-import { getCopy } from "@/lib/copy";
-import { LEARNING_STYLES } from "@/lib/data";
-import { SPRING_SNAPPY } from "@/lib/motion";
-import { BrandMark } from "./BrandMark";
-import type { AppView } from "@/lib/types";
+import {
+  Crown,
+  Languages,
+  LogOut,
+  Moon,
+  Shield,
+  Sun,
+  User,
+  Zap,
+} from "lucide-react";
+import { useSystem } from "@/context/SystemContext";
+import { getDict } from "@/lib/i18n";
+import { BrandLogo } from "./BrandLogo";
+import type { AppPage } from "@/lib/types";
 
 export function Navbar() {
-  const { locale, toggleLocale, theme, toggleTheme, view, setView, dna } = useApp();
-  const t = getCopy(locale);
+  const {
+    locale,
+    toggleLocale,
+    theme,
+    toggleTheme,
+    page,
+    navigate,
+    currentUser,
+    dailyLimitForUser,
+    logout,
+  } = useSystem();
+  const t = getDict(locale);
 
-  const navItems: { id: AppView; label: string }[] = [
-    { id: "landing", label: t.nav.overview },
-    { id: "dashboard", label: t.nav.dashboard },
-    { id: "workspace", label: t.nav.workspace },
+  const navLinks: { id: AppPage; label: string; show: boolean }[] = [
+    { id: "landing", label: t.nav.home, show: !currentUser },
+    { id: "dashboard", label: t.nav.dashboard, show: Boolean(currentUser) },
+    { id: "workspace", label: t.nav.workspace, show: Boolean(currentUser) },
+    { id: "pricing", label: t.nav.pricing, show: true },
+    { id: "admin", label: t.nav.admin, show: currentUser?.role === "admin" },
   ];
 
-  const dnaMeta = dna ? LEARNING_STYLES[dna.dominant] : null;
+  const limit = dailyLimitForUser(currentUser);
+  const used = currentUser?.aiUsedToday ?? 0;
 
   return (
-    <header className="sticky top-0 z-40 w-full no-print">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-3">
-        <nav
-          className="surface-glass rounded-2xl px-2.5 sm:px-4"
-          aria-label="Primary navigation"
+    <header className="no-print sticky top-0 z-40 w-full border-b border-[var(--border-hairline)] glass-bar">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3.5 sm:px-6 lg:px-8">
+        <button
+          type="button"
+          onClick={() => navigate(currentUser ? (currentUser.role === "admin" ? "admin" : "dashboard") : "landing")}
+          className="flex items-center gap-2.5 text-start shrink-0"
         >
-          <div className="flex h-13 sm:h-14 items-center justify-between gap-2">
-            {/* Brand */}
-            <button
-              type="button"
-              onClick={() => setView("landing")}
-              className="flex items-center gap-2 rounded-xl px-1 py-1 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0"
-            >
-              <BrandMark size={26} />
-              <div className="flex flex-col leading-none">
-                <span className="font-display text-sm font-bold tracking-tight text-[var(--fg-primary)]">
-                  {t.brand}
-                </span>
-                <span className="hidden sm:block text-[10px] font-medium text-[var(--fg-muted)] mt-0.5">
-                  {t.brandSub}
-                </span>
-              </div>
-            </button>
-
-            {/* Center desktop view switcher */}
-            <div className="hidden md:flex items-center gap-1 rounded-xl p-1 surface-subtle">
-              {navItems.map((item) => {
-                const active = view === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setView(item.id)}
-                    className={`relative rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                      active
-                        ? "text-[var(--fg-primary)]"
-                        : "text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="nav-active-pill"
-                        transition={SPRING_SNAPPY}
-                        className="absolute inset-0 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-sm"
-                      />
-                    )}
-                    <span className="relative z-10">{item.label}</span>
-                  </button>
-                );
-              })}
+          <BrandLogo size={32} />
+          <div className="leading-tight">
+            <div className="font-display text-sm font-bold text-[var(--fg-primary)]">
+              {t.brand}
             </div>
-
-            {/* Right actions */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {dnaMeta && (
-                <button
-                  type="button"
-                  onClick={() => setView("onboarding")}
-                  className="hidden lg:inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
-                  title={t.nav.retakeDna}
-                >
-                  <span
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: dnaMeta.accentHex }}
-                  />
-                  <span>{dnaMeta.shortLabel[locale]}</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={toggleLocale}
-                className="inline-flex h-9 items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
-                aria-label="Toggle language"
-              >
-                <Languages className="h-3.5 w-3.5" />
-                <span>{t.nav.langSwitch}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--fg-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--fg-primary)]"
-                aria-label={theme === "dark" ? t.nav.lightMode : t.nav.darkMode}
-              >
-                {theme === "dark" ? (
-                  <Sun className="h-4 w-4" />
-                ) : (
-                  <Moon className="h-4 w-4" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setView(dna ? "dashboard" : "onboarding")}
-                className="hidden sm:inline-flex h-9 items-center gap-1.5 rounded-xl accent-gradient px-3.5 text-xs font-semibold text-white shadow-[0_0_20px_rgba(99,102,241,0.3)] hover:opacity-95 active:scale-[0.98]"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>{dna ? t.nav.dashboard : t.nav.startLearning}</span>
-              </button>
+            <div className="hidden sm:block text-[10px] font-medium text-[var(--fg-muted)]">
+              {t.brandSub}
             </div>
           </div>
+        </button>
 
-          {/* Mobile compact segmented nav bar */}
-          <div className="flex md:hidden items-center gap-1 border-t border-[var(--border-hairline)] py-1.5">
-            {navItems.map((item) => {
-              const active = view === item.id;
+        <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
+          {navLinks
+            .filter((l) => l.show)
+            .map((link) => {
+              const active = page === link.id;
               return (
                 <button
-                  key={item.id}
+                  key={link.id}
                   type="button"
-                  onClick={() => setView(item.id)}
-                  className={`relative flex-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
+                  onClick={() => navigate(link.id)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     active
-                      ? "bg-[var(--bg-subtle)] text-[var(--fg-primary)] border border-[var(--border-hairline)]"
-                      : "text-[var(--fg-muted)]"
+                      ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                      : "text-[var(--fg-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg-primary)]"
                   }`}
                 >
-                  {item.label}
+                  {link.id === "admin" && <Shield className="inline h-3.5 w-3.5 me-1" />}
+                  {link.label}
                 </button>
               );
             })}
-          </div>
         </nav>
+
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {currentUser && currentUser.role === "student" && (
+            <button
+              type="button"
+              onClick={() => navigate("pricing")}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full subtle-surface px-2.5 py-1 text-[11px] font-semibold text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] tabular-nums"
+              title={t.nav.quotaLabel}
+            >
+              {currentUser.plan === "pro" ? (
+                <Crown className="h-3.5 w-3.5 text-amber-500" />
+              ) : (
+                <Zap className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+              )}
+              <span>
+                {Math.max(0, limit - used)}/{limit}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleLocale}
+            className="inline-flex h-9 items-center gap-1 rounded-xl subtle-surface px-2.5 text-xs font-semibold text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+            aria-label="Switch language"
+          >
+            <Languages className="h-3.5 w-3.5" />
+            <span>{t.nav.langSwitch}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl subtle-surface text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+            aria-label={theme === "dark" ? t.nav.light : t.nav.dark}
+          >
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+
+          {currentUser ? (
+            <>
+              <button
+                type="button"
+                onClick={() => navigate("profile")}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl subtle-surface px-2.5 text-xs font-semibold text-[var(--fg-primary)]"
+                aria-label={t.nav.profile}
+              >
+                <User className="h-3.5 w-3.5" />
+                <span className="hidden lg:inline max-w-[110px] truncate">
+                  {currentUser.name.split(" ")[0]}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={logout}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl subtle-surface text-[var(--fg-muted)] hover:text-rose-600"
+                aria-label={t.nav.logout}
+                title={t.nav.logout}
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate("auth")}
+              className="inline-flex h-9 items-center rounded-xl brand-gradient px-3.5 text-xs font-semibold text-white shadow-sm hover:opacity-95"
+            >
+              {t.nav.login}
+            </button>
+          )}
+        </div>
       </div>
+
+      {currentUser && (
+        <div className="flex md:hidden items-center gap-1 overflow-x-auto border-t border-[var(--border-hairline)] px-3 py-1.5 overscroll-contain">
+          {navLinks
+            .filter((l) => l.show)
+            .map((link) => {
+              const active = page === link.id;
+              return (
+                <button
+                  key={link.id}
+                  type="button"
+                  onClick={() => navigate(link.id)}
+                  className={`shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-semibold ${
+                    active
+                      ? "bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                      : "text-[var(--fg-secondary)]"
+                  }`}
+                >
+                  {link.label}
+                </button>
+              );
+            })}
+        </div>
+      )}
     </header>
   );
 }
