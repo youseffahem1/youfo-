@@ -153,12 +153,12 @@ export function AuthView() {
           : "Enter your email and we'll send a reset link.";
 
   return (
-    <div className="relative z-10 mx-auto w-full max-w-6xl px-3 sm:px-6 py-6 sm:py-10 lg:py-14">
+    <div className="relative z-10 mx-auto w-full min-w-0 max-w-6xl px-3 sm:px-6 py-4 sm:py-10 lg:py-14 overflow-x-clip">
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className="grid overflow-hidden rounded-[32px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[0_30px_90px_rgba(2,6,23,0.18)] lg:grid-cols-2 lg:min-h-[680px]"
+        className="grid w-full min-w-0 grid-cols-1 overflow-hidden rounded-[28px] sm:rounded-[32px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] shadow-[0_30px_90px_rgba(2,6,23,0.18)] lg:grid-cols-2 lg:min-h-[680px]"
       >
         <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-slate-950 p-10 text-white">
           <motion.img
@@ -242,10 +242,10 @@ export function AuthView() {
           </div>
         </aside>
 
-        <section className="relative flex flex-col justify-center p-5 sm:p-10 lg:p-12">
+        <section className="relative flex min-w-0 flex-col justify-center p-4 sm:p-10 lg:p-12">
           <div className="pointer-events-none absolute inset-0 yf-grid-bg opacity-40" />
 
-          <div className="relative mx-auto w-full max-w-md space-y-6">
+          <div className="relative mx-auto w-full min-w-0 max-w-md space-y-6">
             <div className="flex items-center justify-between lg:hidden">
               <BrandLogo size={32} />
               <button
@@ -285,6 +285,7 @@ export function AuthView() {
             <AnimatePresence mode="wait">
               <motion.div
                 key={mode}
+                style={{ minWidth: 0 }}
                 initial={{ opacity: 0, x: dir === "rtl" ? -16 : 16 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: dir === "rtl" ? 16 : -16 }}
@@ -340,13 +341,13 @@ export function AuthView() {
 
                       <div className="space-y-1.5">
                         <span className="block text-xs font-bold text-[var(--fg-secondary)]">{t.auth.major}</span>
-                        <div className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none]">
+                        <div className="flex flex-wrap gap-2">
                           {MAJORS.map((m) => (
                             <button
                               key={m}
                               type="button"
                               onClick={() => setMajor(m)}
-                              className={`shrink-0 min-h-[40px] rounded-xl px-3.5 text-xs font-semibold border transition-colors ${
+                              className={`min-h-[40px] rounded-xl px-3 text-xs font-semibold border transition-colors ${
                                 major === m
                                   ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
                                   : "border-[var(--border-hairline)] text-[var(--fg-secondary)] hover:border-[var(--border-strong)]"
@@ -516,14 +517,14 @@ export function AuthView() {
                 {t.auth.demoTitle}
                 <span className="h-px flex-1 bg-[var(--border-hairline)]" />
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5">
                 <button
                   type="button"
                   onClick={() => loginDemo("student")}
                   className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs sm:text-sm font-semibold text-[var(--fg-primary)] hover:border-teal-500/50 hover:bg-teal-500/5 transition-colors"
                 >
                   <GraduationCap className="h-4 w-4 text-teal-600 dark:text-teal-400 transition-transform group-hover:scale-110" />
-                  <span>{t.auth.demoStudent}</span>
+                  <span className="truncate">{t.auth.demoStudent}</span>
                 </button>
                 <button
                   type="button"
@@ -531,7 +532,7 @@ export function AuthView() {
                   className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs sm:text-sm font-semibold text-[var(--fg-primary)] hover:border-blue-500/50 hover:bg-blue-500/5 transition-colors"
                 >
                   <Shield className="h-4 w-4 text-blue-600 dark:text-blue-400 transition-transform group-hover:scale-110" />
-                  <span>{t.auth.demoAdmin}</span>
+                  <span className="truncate">{t.auth.demoAdmin}</span>
                 </button>
               </div>
               <p className="text-center text-[11px] text-[var(--fg-muted)]">

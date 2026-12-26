@@ -21,7 +21,7 @@ export default function HomePage() {
       <div className="academic-backdrop pointer-events-none fixed inset-0 z-0 no-print" aria-hidden="true" />
       <Navbar />
 
-      <div className="flex-1">
+      <div className="flex-1 w-full min-w-0">
         <AnimatePresence mode="wait">
           <motion.div
             key={page}
@@ -29,6 +29,7 @@ export default function HomePage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.22 }}
+            className="w-full min-w-0"
           >
             {page === "landing" && <LandingView />}
             {page === "auth" && <AuthView />}
