@@ -276,6 +276,52 @@ export function LandingView() {
       </section>
 
       <motion.section
+        initial={{ opacity: 0, y: 26 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.55 }}
+        className="relative overflow-hidden rounded-[32px] border border-teal-500/25 bg-[#060b14] shadow-[0_28px_80px_rgba(15,118,110,0.22)]"
+      >
+        <div className="grid lg:grid-cols-12 items-center">
+          <div className="lg:col-span-7 relative overflow-hidden">
+            <motion.img
+              src="/images/landing/saudi-neon-art.jpg"
+              alt={locale === "ar" ? "أكاديميا AI — هوية سعودية متجددة" : "Editorial Neon Saudi Art"}
+              whileHover={{ scale: 1.03 }}
+              transition={{ duration: 0.5 }}
+              className="aspect-[16/9] w-full object-cover"
+              draggable={false}
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#060b14]/80 via-transparent to-transparent hidden lg:block" />
+          </div>
+          <div className="lg:col-span-5 p-6 sm:p-10 space-y-4 text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/35 bg-teal-500/15 px-3 py-1 text-[11px] font-bold text-teal-300">
+              <Sparkles className="h-3.5 w-3.5" />
+              {locale === "ar" ? "مصمم لطلاب الجامعات السعودية" : "Built for University Students"}
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold leading-snug">
+              {locale === "ar"
+                ? "ذاكر بأسلوب يليق بطموحك ومستواك"
+                : "Study in a style built for your ambition"}
+            </h2>
+            <p className="text-xs sm:text-sm leading-loose text-slate-300">
+              {locale === "ar"
+                ? "كل محاضرة ترفعها تتحوّل فوراً لتجربة تفاعلية مخصصة لك — ملخصات، شروحات، خرائط ذهنية، بطاقات، واختبارات تكشف نقاط قوتك وضعفك."
+                : "Every lecture you upload becomes a personalized interactive kit — summaries, guides, mind maps, flashcards, and adaptive quizzes."}
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("auth")}
+              className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-2xl brand-gradient px-6 text-xs sm:text-sm font-semibold text-white shadow-lg hover:opacity-95 active:scale-[0.98]"
+            >
+              <span>{t.landing.ctaStart}</span>
+              <Arrow className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </motion.section>
+
+      <motion.section
         initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
