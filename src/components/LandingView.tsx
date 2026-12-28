@@ -767,11 +767,11 @@ export function LandingView() {
               </button>
               <button
                 type="button"
-                onClick={() => loginDemo("admin")}
+                onClick={() => loginDemo("student")}
                 className="inline-flex min-h-[54px] w-full sm:w-auto items-center justify-center gap-2 rounded-2xl border border-white/20 bg-white/5 px-6 text-sm font-semibold text-white backdrop-blur hover:bg-white/10"
               >
-                <ShieldCheck className="h-4 w-4 text-teal-300" />
-                <span>{t.landing.ctaDemoAdmin}</span>
+                <Play className="h-4 w-4 text-teal-300" />
+                <span>{ar ? "جرّب بدون تسجيل" : "Try without signing up"}</span>
               </button>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-2 text-xs text-slate-400">

@@ -12,6 +12,8 @@ export const DEFAULT_SETTINGS: SystemSettings = {
   proPriceSar: 29,
   pdfProOnly: true,
   allowRegistration: true,
+  maintenanceMode: false,
+  announcement: "",
 };
 
 export const SEED_COURSES: CourseItem[] = [
@@ -533,18 +535,6 @@ export const SEED_USERS: UserAccount[] = [
     status: "active",
     aiUsedToday: 9,
     joinedAt: "2026-11-04",
-  },
-  {
-    id: "usr-admin-1",
-    name: "يوسف فاهم (Admin)",
-    email: "admin@academia.edu.sa",
-    role: "admin",
-    plan: "pro",
-    major: "إدارة النظام",
-    academicLevel: "مشرف",
-    status: "active",
-    aiUsedToday: 2,
-    joinedAt: "2026-08-01",
   },
 ];
 

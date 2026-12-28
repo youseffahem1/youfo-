@@ -27,6 +27,8 @@ export function Navbar() {
     currentUser,
     dailyLimitForUser,
     logout,
+    adminAuthed,
+    adminLogoutBackend,
   } = useSystem();
   const t = getDict(locale);
 
@@ -35,7 +37,7 @@ export function Navbar() {
     { id: "dashboard", label: t.nav.dashboard, show: Boolean(currentUser) },
     { id: "workspace", label: t.nav.workspace, show: Boolean(currentUser) },
     { id: "pricing", label: t.nav.pricing, show: true },
-    { id: "admin", label: t.nav.admin, show: currentUser?.role === "admin" },
+    { id: "admin", label: t.nav.admin, show: adminAuthed },
   ];
 
   const limit = dailyLimitForUser(currentUser);
@@ -121,7 +123,16 @@ export function Navbar() {
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
-          {currentUser ? (
+          {adminAuthed && !currentUser ? (
+            <button
+              type="button"
+              onClick={() => adminLogoutBackend()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl subtle-surface px-3 text-xs font-semibold text-rose-500 hover:bg-rose-500/10"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>{t.nav.logout}</span>
+            </button>
+          ) : currentUser ? (
             <>
               <button
                 type="button"

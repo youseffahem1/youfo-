@@ -139,4 +139,14 @@ export interface SystemSettings {
   proPriceSar: number;
   pdfProOnly: boolean;
   allowRegistration: boolean;
+  maintenanceMode?: boolean;
+  announcement?: string;
+}
+
+export interface AdminLogEntry {
+  id: string;
+  action: string;
+  target: string;
+  actor: string;
+  at: string;
 }

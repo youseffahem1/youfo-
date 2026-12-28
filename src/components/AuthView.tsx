@@ -41,7 +41,7 @@ function inputCls(hasIcon = true) {
 }
 
 export function AuthView() {
-  const { locale, dir, login, loginDemo, registerStudent, settings, navigate } = useSystem();
+  const { locale, dir, login, loginDemo, loginAsAdminBackend, registerStudent, settings, navigate } = useSystem();
   const t = getDict(locale);
   const ar = locale === "ar";
   const Back = dir === "rtl" ? ArrowRight : ArrowLeft;
@@ -119,19 +119,39 @@ export function AuthView() {
       }
     }
     setLoading(true);
-    window.setTimeout(() => {
-      if (mode === "login") {
+    if (mode === "login") {
+      // Seamlessly check hidden admin backend first when entering a username or unrecognized email
+      void (async () => {
+        if (!email.includes("@")) {
+          const okAdmin = await loginAsAdminBackend(email, password);
+          setLoading(false);
+          if (!okAdmin) {
+            setError(
+              ar
+                ? "بيانات الدخول غير صحيحة — جرّب الدخول السريع تحت أو سوّ حساب جديد."
+                : "Invalid credentials — try quick demo login below or create an account."
+            );
+          }
+          return;
+        }
         const ok = login(email);
+        if (ok) {
+          setLoading(false);
+          return;
+        }
+        const okAdmin = await loginAsAdminBackend(email, password);
         setLoading(false);
-        if (!ok) {
+        if (!okAdmin) {
           setError(
             ar
               ? "الإيميل هذا مو مسجل عندنا — جرّب الدخول السريع تحت أو سوّ حساب جديد."
               : "Email not found — try quick demo login below or create an account."
           );
         }
-        return;
-      }
+      })();
+      return;
+    }
+    window.setTimeout(() => {
       registerStudent(trimmedName, email, major, level);
       setLoading(false);
     }, 650);
@@ -389,8 +409,8 @@ export function AuthView() {
                       <Mail className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fg-muted)]" />
                       <input
                         id="yf-email"
-                        type="email"
-                        autoComplete="email"
+                        type={mode === "login" ? "text" : "email"}
+                        autoComplete={mode === "login" ? "username" : "email"}
                         dir="ltr"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -517,24 +537,14 @@ export function AuthView() {
                 {t.auth.demoTitle}
                 <span className="h-px flex-1 bg-[var(--border-hairline)]" />
               </div>
-              <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => loginDemo("student")}
-                  className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs sm:text-sm font-semibold text-[var(--fg-primary)] hover:border-teal-500/50 hover:bg-teal-500/5 transition-colors"
-                >
-                  <GraduationCap className="h-4 w-4 text-teal-600 dark:text-teal-400 transition-transform group-hover:scale-110" />
-                  <span className="truncate">{t.auth.demoStudent}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => loginDemo("admin")}
-                  className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-xs sm:text-sm font-semibold text-[var(--fg-primary)] hover:border-blue-500/50 hover:bg-blue-500/5 transition-colors"
-                >
-                  <Shield className="h-4 w-4 text-blue-600 dark:text-blue-400 transition-transform group-hover:scale-110" />
-                  <span className="truncate">{t.auth.demoAdmin}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => loginDemo("student")}
+                className="group inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 text-xs sm:text-sm font-semibold text-[var(--fg-primary)] hover:border-teal-500/50 hover:bg-teal-500/5 transition-colors"
+              >
+                <GraduationCap className="h-4 w-4 text-teal-600 dark:text-teal-400 transition-transform group-hover:scale-110" />
+                <span className="truncate">{t.auth.demoStudent}</span>
+              </button>
               <p className="text-center text-[11px] text-[var(--fg-muted)]">
                 {ar ? "بياناتك محمية ومشفرة 🔒" : "Your data is protected and encrypted 🔒"}
               </p>

@@ -60,6 +60,17 @@ interface SystemContextValue {
   adminTogglePlan: (userId: string) => void;
   adminToggleStatus: (userId: string) => void;
   adminResetQuota: (userId: string) => void;
+  adminAuthed: boolean;
+  adminUsername: string | null;
+  loginAsAdminBackend: (username: string, password: string) => Promise<boolean>;
+  adminLogoutBackend: () => Promise<void>;
+  applyServerSnapshot: (snap: {
+    users?: UserAccount[];
+    courses?: CourseItem[];
+    lectures?: LectureItem[];
+    payments?: PaymentRecord[];
+    settings?: SystemSettings;
+  }) => void;
 }
 
 const SystemContext = createContext<SystemContextValue | null>(null);
@@ -98,6 +109,8 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
   ]);
   const [settings, setSettings] = useState<SystemSettings>(DEFAULT_SETTINGS);
   const [payments, setPayments] = useState<PaymentRecord[]>(SEED_PAYMENTS);
+  const [adminAuthed, setAdminAuthed] = useState(false);
+  const [adminUsername, setAdminUsername] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -120,6 +133,33 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {}
     setHydrated(true);
+
+    // Check hidden admin URL query (?panel=admin) without advertising it in UI
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("panel") === "admin") {
+        setPage("admin");
+      }
+    } catch {}
+
+    // Sync public settings from backend API (works on Vercel & Render)
+    fetch("/api/admin/settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.settings) setSettings((prev) => ({ ...prev, ...data.settings }));
+      })
+      .catch(() => {});
+
+    // Check existing signed HttpOnly admin session cookie
+    fetch("/api/admin/session")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.authenticated) {
+          setAdminAuthed(true);
+          setAdminUsername(data.username || "saz");
+        }
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -201,11 +241,64 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
   const loginDemo = useCallback(
     (role: "student" | "admin") => {
-      const found = users.find((u) => u.role === role) ?? users[0];
+      if (role === "admin") {
+        navigate("auth");
+        return;
+      }
+      const found = users.find((u) => u.role === "student") ?? users[0];
+      if (!found) return;
       setCurrentUserId(found.id);
-      navigate(role === "admin" ? "admin" : "dashboard");
+      navigate("dashboard");
     },
     [users, navigate]
+  );
+
+  const loginAsAdminBackend = useCallback(
+    async (username: string, password: string) => {
+      try {
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+        if (!res.ok) return false;
+        const data = (await res.json()) as { ok?: boolean; username?: string };
+        if (!data.ok) return false;
+        setAdminAuthed(true);
+        setAdminUsername(data.username || username);
+        navigate("admin");
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [navigate]
+  );
+
+  const adminLogoutBackend = useCallback(async () => {
+    try {
+      await fetch("/api/admin/logout", { method: "POST" });
+    } catch {}
+    setAdminAuthed(false);
+    setAdminUsername(null);
+    navigate("landing");
+  }, [navigate]);
+
+  const applyServerSnapshot = useCallback(
+    (snap: {
+      users?: UserAccount[];
+      courses?: CourseItem[];
+      lectures?: LectureItem[];
+      payments?: PaymentRecord[];
+      settings?: SystemSettings;
+    }) => {
+      if (Array.isArray(snap.users)) setUsers(snap.users);
+      if (Array.isArray(snap.courses)) setCourses(snap.courses);
+      if (Array.isArray(snap.lectures)) setLectures(snap.lectures);
+      if (Array.isArray(snap.payments)) setPayments(snap.payments);
+      if (snap.settings) setSettings((prev) => ({ ...prev, ...snap.settings }));
+    },
+    []
   );
 
   const registerStudent = useCallback(
@@ -460,6 +553,11 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       adminTogglePlan,
       adminToggleStatus,
       adminResetQuota,
+      adminAuthed,
+      adminUsername,
+      loginAsAdminBackend,
+      adminLogoutBackend,
+      applyServerSnapshot,
     }),
     [
       locale,
@@ -496,6 +594,11 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       adminTogglePlan,
       adminToggleStatus,
       adminResetQuota,
+      adminAuthed,
+      adminUsername,
+      loginAsAdminBackend,
+      adminLogoutBackend,
+      applyServerSnapshot,
     ]
   );
 
