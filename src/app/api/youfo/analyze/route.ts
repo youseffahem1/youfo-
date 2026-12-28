@@ -35,10 +35,47 @@ async function extractPptxText(buffer: Uint8Array): Promise<string> {
   return chunks.join("\n\n");
 }
 
+function normalizeArabicPdfText(input: string): string {
+  if (!/[\uFB50-\uFDFF\uFE70-\uFEFF]/.test(input)) return input;
+  return input
+    .split(/\r?\n/)
+    .map((line) => {
+      if (!/[\uFB50-\uFDFF\uFE70-\uFEFF]/.test(line)) return line;
+      const tokens = line.trim().split(/(\s+)/);
+      const out: string[] = [];
+      for (const tok of tokens) {
+        if (!tok.trim()) {
+          out.push(tok);
+          continue;
+        }
+        const hasAr = /[\u0600-\u06FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(tok);
+        if (!hasAr) {
+          out.push(tok);
+        } else {
+          // Keep combining diacritics attached to their preceding base glyph after reversal
+          const base = tok.normalize("NFKC");
+          out.push(Array.from(base).reverse().join(""));
+        }
+      }
+      return out
+        .reverse()
+        .join("")
+        .replace(/[\uFB50-\uFDFF\uFE70-\uFEFF]/g, (ch) => ch.normalize("NFKC"))
+        .replace(/ﻻ/g, "لا")
+        .replace(/ﻷ/g, "لأ")
+        .replace(/ﻹ/g, "لإ")
+        .replace(/ﻵ/g, "لآ")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    })
+    .join("\n");
+}
+
 async function extractPdfText(buffer: Uint8Array): Promise<{ text: string; pages: number }> {
   const result = await extractText(buffer, { mergePages: true });
-  const text = Array.isArray(result.text) ? result.text.join("\n\n") : String(result.text || "");
-  return { text: text.trim(), pages: result.totalPages || 1 };
+  const raw = Array.isArray(result.text) ? result.text.join("\n\n") : String(result.text || "");
+  const cleaned = normalizeArabicPdfText(raw).trim();
+  return { text: cleaned, pages: result.totalPages || 1 };
 }
 
 function buildFallbackLecture(
@@ -366,8 +403,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const clipped = extractedText.slice(0, 28000);
-    const prompt = `أنت أستاذ جامعي خبير ومحلل أكاديمي محترف. مهمتك إعداد **تلخيص جامعي شامل ومعمّق جداً (Comprehensive Deep Summary)** لمحاضرة الطالب — لا أريد تلخيصاً مختصراً أو سطحياً أبداً! حلّل نص المحاضرة التالي **بدقة والتزام تام بمحتوى النص فقط**، وأعد النتيجة بصيغة JSON صالحة تماماً بهذا الهيكل فقط (بدون أي كلام خارج الـ JSON):
+    const clipped = normalizeArabicPdfText(extractedText).slice(0, 28000);
+    const prompt = `أنت أستاذ جامعي خبير ومحلل أكاديمي محترف. مهمتك إعداد **تلخيص جامعي شامل ومعمّق جداً (Comprehensive Deep Summary)** لمحاضرة الطالب — لا أريد تلخيصاً مختصراً أو سطحياً أبداً! حلّل نص المحاضرة التالي **بدقة والتزام تام بمحتوى النص فقط**، واكتب **جميع النصوص بلغة عربية سليمة وطبيعية تماماً (مع تصحيح أي حروف معكوسة أو مفككة أو أشكال عرض ناتجة عن استخراج ملف PDF مثل ﺔ أو ﺎ أو ﻷ أو ﻻ)**، وأعد النتيجة بصيغة JSON صالحة تماماً بهذا الهيكل فقط (بدون أي كلام خارج الـ JSON):
 {
   "summaryParagraph": "ملخص تنفيذي شامل وعميق من 3 إلى 4 فقرات غنية مفصولة بسطرين فارغين (حوالي 300 إلى 450 كلمة) يغطي الفكرة الرئيسية للمحاضرة، جميع المحاور والأطر والمفاهيم الأساسية، العلاقات بينها، وأهم ما يركز عليه الاختبار.",
   "summaryPoints": [
