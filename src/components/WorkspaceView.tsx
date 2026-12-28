@@ -21,6 +21,7 @@ import { useSystem } from "@/context/SystemContext";
 import { getDict } from "@/lib/i18n";
 import type { LearningMode } from "@/lib/types";
 import { AssistantDrawer } from "./AssistantDrawer";
+import { AudioSummaryCard } from "./AudioSummaryCard";
 import { ModalPortal } from "./ModalPortal";
 
 export function WorkspaceView() {
@@ -218,28 +219,31 @@ export function WorkspaceView() {
           className="space-y-4"
         >
       {activeMode === "summary" && (
-        <section className="card-surface print-card rounded-3xl p-6 sm:p-8 space-y-5">
-          <h2 className="font-display text-lg font-bold text-[var(--fg-primary)]">
-            {t.workspace.modes.summary}
-          </h2>
-          <div className="whitespace-pre-line text-sm sm:text-base leading-loose text-[var(--fg-secondary)]">
-            {activeLecture.summaryParagraph[locale]}
-          </div>
-          <div>
-            <div className="mb-3 text-xs font-bold text-[var(--accent-primary)]">
-              {t.workspace.summaryKeyPoints}
+        <section className="space-y-4">
+          <AudioSummaryCard lecture={activeLecture} locale={locale} />
+          <div className="card-surface print-card rounded-3xl p-6 sm:p-8 space-y-5">
+            <h2 className="font-display text-lg font-bold text-[var(--fg-primary)]">
+              {t.workspace.modes.summary}
+            </h2>
+            <div className="whitespace-pre-line text-sm sm:text-base leading-loose text-[var(--fg-secondary)]">
+              {activeLecture.summaryParagraph[locale]}
             </div>
-            <ul className="space-y-2.5">
-              {activeLecture.summaryPoints.map((pt, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-start gap-2.5 rounded-xl subtle-surface px-4 py-3 text-xs sm:text-sm text-[var(--fg-primary)]"
-                >
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
-                  <span>{pt[locale]}</span>
-                </li>
-              ))}
-            </ul>
+            <div>
+              <div className="mb-3 text-xs font-bold text-[var(--accent-primary)]">
+                {t.workspace.summaryKeyPoints}
+              </div>
+              <ul className="space-y-2.5">
+                {activeLecture.summaryPoints.map((pt, idx) => (
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2.5 rounded-xl subtle-surface px-4 py-3 text-xs sm:text-sm text-[var(--fg-primary)]"
+                  >
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" />
+                    <span>{pt[locale]}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
       )}
