@@ -60,49 +60,74 @@ async function synthesizeWithElevenLabs(
   script: string,
   locale: "ar" | "en",
   requestedVoice: "fahad" | "noura" | "sultan" | "lulwa"
-): Promise<{ audioBase64: string; mimeType: string; voiceUsed: string } | null> {
+): Promise<{
+  ok: boolean;
+  audioBase64?: string;
+  mimeType?: string;
+  voiceUsed?: string;
+  reason?: string;
+}> {
   const apiKey = (process.env.ELEVENLABS_API_KEY || "").trim();
-  if (!apiKey) return null;
+  if (!apiKey) return { ok: false, reason: "ELEVENLABS_API_KEY غير مضاف أو لم يتم عمل Redeploy." };
 
-  // Use env override if provided; otherwise high-quality multilingual default voices
   const isFemale = requestedVoice === "noura" || requestedVoice === "lulwa";
   const voiceId = isFemale
     ? (process.env.ELEVENLABS_VOICE_ID_FEMALE || "4uJbyDJGijiDphW2T3vP").trim()
     : (process.env.ELEVENLABS_VOICE_ID_MALE || process.env.ELEVENLABS_VOICE_ID || "t9akNmCDhz230CEXOYmn").trim();
 
-  try {
-    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "xi-api-key": apiKey,
-        Accept: "audio/mpeg",
-      },
-      body: JSON.stringify({
-        text: script.slice(0, 1200),
-        model_id: process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2",
-        voice_settings: {
-          stability: 0.45,
-          similarity_boost: 0.78,
-          style: locale === "ar" ? 0.35 : 0.25,
-          use_speaker_boost: true,
+  const models = [
+    process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2",
+    "eleven_flash_v2_5",
+  ];
+
+  let lastReason = "تعذر الاتصال بـ ElevenLabs.";
+  for (const modelId of models) {
+    try {
+      const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "xi-api-key": apiKey,
+          Accept: "audio/mpeg",
         },
-      }),
-    });
+        body: JSON.stringify({
+          text: script.slice(0, 1200),
+          model_id: modelId,
+          voice_settings: {
+            stability: 0.45,
+            similarity_boost: 0.78,
+            style: locale === "ar" ? 0.35 : 0.25,
+            use_speaker_boost: true,
+          },
+        }),
+      });
 
-    if (res.ok) {
-      const arrayBuf = await res.arrayBuffer();
-      if (arrayBuf.byteLength > 200) {
-        return {
-          audioBase64: Buffer.from(arrayBuf).toString("base64"),
-          mimeType: res.headers.get("content-type") || "audio/mpeg",
-          voiceUsed: isFemale ? "elevenlabs-noura" : "elevenlabs-fahad",
-        };
+      if (res.ok) {
+        const arrayBuf = await res.arrayBuffer();
+        if (arrayBuf.byteLength > 200) {
+          return {
+            ok: true,
+            audioBase64: Buffer.from(arrayBuf).toString("base64"),
+            mimeType: res.headers.get("content-type") || "audio/mpeg",
+            voiceUsed: isFemale ? "elevenlabs-noura" : "elevenlabs-fahad",
+          };
+        }
+      } else {
+        const errBody = await res.text().catch(() => "");
+        if (res.status === 401) {
+          return { ok: false, reason: "مفتاح ElevenLabs غير صالح أو بدون صلاحية Text to Speech (401)." };
+        }
+        if (res.status === 402 || errBody.includes("paid_plan_required") || errBody.includes("free_users_not_allowed")) {
+          return { ok: false, reason: "هذا الصوت من المكتبة يحتاج خطة مدفوعة عبر الـ API في ElevenLabs (402)." };
+        }
+        lastReason = `ElevenLabs رد بحالة ${res.status}: ${errBody.slice(0, 140)}`;
       }
+    } catch {
+      lastReason = "تعذر الاتصال بخادم ElevenLabs.";
     }
-  } catch {}
+  }
 
-  return null;
+  return { ok: false, reason: lastReason };
 }
 
 export async function POST(req: NextRequest) {
@@ -125,7 +150,7 @@ export async function POST(req: NextRequest) {
 
     // 1) Try ElevenLabs first (ultra-natural Arabic voice) if ELEVENLABS_API_KEY is configured
     const elAudio = await synthesizeWithElevenLabs(script, locale, requestedVoice);
-    if (elAudio) {
+    if (elAudio.ok && elAudio.audioBase64 && elAudio.mimeType) {
       return NextResponse.json({
         ok: true,
         script,
@@ -142,7 +167,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ok: false,
         script,
-        error: "أضف ELEVENLABS_API_KEY أو GROQ_API_KEY في متغيرات البيئة.",
+        error: elAudio.reason || "أضف ELEVENLABS_API_KEY أو GROQ_API_KEY في متغيرات البيئة.",
       }, { status: 503 });
     }
 
@@ -195,7 +220,7 @@ export async function POST(req: NextRequest) {
         ok: false,
         code: "RATE_LIMIT",
         script,
-        error: "وصلت الحد اليومي المجاني للصوت السعودي (3,600 حرف/يوم) — يتجدد تلقائياً خلال ساعات، وتقدر تقرأ التلخيص المكتوب بالأسفل الحين!",
+        error: `${elAudio.reason ? `${elAudio.reason} — ` : ""}كما وصل صوت Groq للحد اليومي (3,600 حرف/يوم).`,
       }, { status: 429 });
     }
 
