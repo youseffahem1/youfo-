@@ -5,8 +5,10 @@ import {
   Activity,
   BookOpen,
   CheckCircle2,
+  CloudUpload,
   CreditCard,
   Download,
+  ExternalLink,
   FileText,
   FolderPlus,
   LayoutDashboard,
@@ -22,6 +24,7 @@ import {
   Settings,
   Shield,
   Trash2,
+  Upload,
   UserPlus,
   Users,
   Wrench,
@@ -62,6 +65,8 @@ export function AdminView() {
     adminLogoutBackend,
     applyServerSnapshot,
     dailyLimitForUser,
+    addAnalyzedLecture,
+    openLecture,
   } = useSystem();
   const t = getDict(locale);
   const ar = locale === "ar";
@@ -120,6 +125,15 @@ export function AdminView() {
   const [payAmount, setPayAmount] = useState(29);
   const [payMethod, setPayMethod] = useState<"Mada" | "Visa" | "Apple Pay">("Mada");
   const [payUpgrade, setPayUpgrade] = useState(true);
+
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uTitle, setUTitle] = useState("");
+  const [uCourseId, setUCourseId] = useState("");
+  const [uType, setUType] = useState<"PDF" | "PPT" | "VIDEO">("PDF");
+  const [uFileObj, setUFileObj] = useState<File | null>(null);
+  const [uRawText, setURawText] = useState("");
+  const [uLoading, setULoading] = useState(false);
+  const [uError, setUError] = useState("");
 
   const notify = useCallback((type: "ok" | "err", msg: string) => {
     setToast({ type, msg });
@@ -339,6 +353,67 @@ export function AdminView() {
     notify("ok", ar ? "تم حذف المحاضرة" : "Lecture deleted");
   };
 
+  const openUploadModal = () => {
+    setUCourseId(courses[0]?.id ?? "crs-ds");
+    setUError("");
+    setUploadOpen(true);
+  };
+
+  const handleAdminUploadLecture = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setUError("");
+    if (!uTitle.trim()) {
+      setUError(ar ? "أدخل عنوان المحاضرة أولاً." : "Enter lecture title first.");
+      return;
+    }
+    if (!uFileObj && uRawText.trim().length < 20) {
+      setUError(ar ? "ارفع ملفاً (PDF/PPTX/MP4/TXT) أو الصق نص المحاضرة." : "Upload a file or paste lecture text.");
+      return;
+    }
+    setULoading(true);
+    try {
+      const fd = new FormData();
+      fd.append("title", uTitle.trim());
+      fd.append("courseId", uCourseId || courses[0]?.id || "crs-ds");
+      fd.append("sourceType", uType);
+      fd.append("preferredMode", "summary");
+      if (uFileObj) fd.append("file", uFileObj);
+      if (uRawText.trim()) fd.append("rawText", uRawText.trim());
+
+      const res = await fetch("/api/youfo/analyze", { method: "POST", body: fd });
+      const data = (await res.json()) as { lecture?: LectureItem; error?: string };
+      if (!res.ok || !data.lecture) {
+        setUError(data.error || (ar ? "تعذر تحليل المحاضرة." : "Failed to analyze lecture."));
+        return;
+      }
+
+      const saveRes = await fetch("/api/admin/lectures", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lecture: data.lecture }),
+      });
+      const saveData = await saveRes.json();
+      if (saveRes.ok && saveData.lectures) {
+        setLectures(saveData.lectures);
+        if (saveData.logs) setLogs(saveData.logs);
+        applyServerSnapshot({ lectures: saveData.lectures });
+      } else {
+        setLectures((prev) => [data.lecture!, ...prev]);
+      }
+
+      addAnalyzedLecture(data.lecture);
+      setUTitle("");
+      setUFileObj(null);
+      setURawText("");
+      setUploadOpen(false);
+      notify("ok", ar ? "تم تحليل وحفظ المحاضرة بنجاح! (حصة غير محدودة)" : "Lecture analyzed & saved!");
+    } catch {
+      setUError(ar ? "تعذر الاتصال بخدمة التحليل." : "Connection error.");
+    } finally {
+      setULoading(false);
+    }
+  };
+
   const handleCreatePayment = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await fetch("/api/admin/payments", {
@@ -522,6 +597,14 @@ export function AdminView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={openUploadModal}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl brand-gradient px-4 text-xs font-bold text-white shadow-sm"
+          >
+            <Upload className="h-4 w-4" />
+            <span>{ar ? "رفع محاضرة" : "Upload Lecture"}</span>
+          </button>
           <button
             type="button"
             onClick={() => void loadOverview()}
@@ -853,13 +936,23 @@ export function AdminView() {
               <h2 className="font-display text-lg font-bold text-[var(--fg-primary)]">
                 {ar ? `المحاضرات (${lectures.length})` : `Lectures (${lectures.length})`}
               </h2>
-              <input
-                type="text"
-                value={lectureSearch}
-                onChange={(e) => setLectureSearch(e.target.value)}
-                placeholder={ar ? "بحث في المحاضرات..." : "Search lectures..."}
-                className="h-10 w-full sm:w-64 rounded-xl subtle-surface px-3.5 text-xs text-[var(--fg-primary)] focus:outline-none"
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  value={lectureSearch}
+                  onChange={(e) => setLectureSearch(e.target.value)}
+                  placeholder={ar ? "بحث في المحاضرات..." : "Search lectures..."}
+                  className="h-10 w-full sm:w-56 rounded-xl subtle-surface px-3.5 text-xs text-[var(--fg-primary)] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={openUploadModal}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl brand-gradient px-4 text-xs font-bold text-white"
+                >
+                  <Upload className="h-4 w-4" />
+                  <span>{ar ? "رفع وتحليل محاضرة" : "Upload & Analyze"}</span>
+                </button>
+              </div>
             </div>
             <div className="grid gap-2.5">
               {filteredLectures.map((l) => (
@@ -875,14 +968,24 @@ export function AdminView() {
                       </div>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void deleteLecture(l.id)}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500"
-                    aria-label="Delete lecture"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openLecture(l.id)}
+                      className="inline-flex h-9 items-center gap-1 rounded-xl subtle-surface px-3 text-[11px] font-semibold text-[var(--accent-primary)]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">{ar ? "فتح" : "Open"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void deleteLecture(l.id)}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500"
+                      aria-label="Delete lecture"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1115,6 +1218,116 @@ export function AdminView() {
           </div>
           <button type="submit" className="h-11 w-full rounded-xl brand-gradient text-sm font-bold text-white">
             {ar ? "حفظ المادة" : "Save Course"}
+          </button>
+        </form>
+      </ModalPortal>
+
+      {/* MODAL: UPLOAD & ANALYZE LECTURE (UNLIMITED FOR ADMIN) */}
+      <ModalPortal open={uploadOpen} onClose={() => !uLoading && setUploadOpen(false)} title={ar ? "رفع وتحليل محاضرة (حصة غير محدودة)" : "Upload & Analyze Lecture (Unlimited)"}>
+        <form onSubmit={handleAdminUploadLecture} className="space-y-4 min-w-0">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
+              {ar ? "عنوان المحاضرة" : "Lecture Title"}
+            </label>
+            <input
+              required
+              value={uTitle}
+              onChange={(e) => setUTitle(e.target.value)}
+              placeholder={ar ? "مثال: مقدمة في الذكاء وهياكل البيانات" : "e.g. Intro to Data Structures"}
+              className="h-12 w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-4 text-sm text-[var(--fg-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
+                {ar ? "المادة الدراسية" : "Course"}
+              </label>
+              <select
+                value={uCourseId}
+                onChange={(e) => setUCourseId(e.target.value)}
+                className="h-12 w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 text-xs sm:text-sm text-[var(--fg-primary)] focus:outline-none"
+              >
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} — {c.title[locale]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
+                {ar ? "نوع الملف" : "File Type"}
+              </label>
+              <select
+                value={uType}
+                onChange={(e) => setUType(e.target.value as "PDF" | "PPT" | "VIDEO")}
+                className="h-12 w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 px-3 text-xs sm:text-sm text-[var(--fg-primary)] focus:outline-none"
+              >
+                <option value="PDF">PDF</option>
+                <option value="PPT">PPT / PPTX</option>
+                <option value="VIDEO">VIDEO (MP4)</option>
+              </select>
+            </div>
+          </div>
+
+          <label
+            className={`flex min-h-[116px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-4 text-center transition-colors ${
+              uFileObj
+                ? "border-emerald-500/50 bg-emerald-500/8"
+                : "border-[var(--border-strong)] bg-[var(--bg-subtle)]/40 hover:border-[var(--accent-primary)]"
+            }`}
+          >
+            <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${uFileObj ? "bg-emerald-500/15 text-emerald-500" : "bg-[var(--accent-soft)] text-[var(--accent-primary)]"}`}>
+              {uFileObj ? <CheckCircle2 className="h-5 w-5" /> : <CloudUpload className="h-5 w-5" />}
+            </span>
+            <span className="max-w-full truncate px-2 text-xs sm:text-sm font-bold text-[var(--fg-primary)]">
+              {uFileObj ? uFileObj.name : ar ? "اضغط واختر ملف المحاضرة" : "Tap to choose lecture file"}
+            </span>
+            <span className="text-[11px] text-[var(--fg-muted)]">PDF • PPTX • MP4 • MP3 • TXT</span>
+            <input
+              type="file"
+              accept=".pdf,.ppt,.pptx,.txt,.md,.mp4,.mov,.mp3"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) {
+                  setUFileObj(f);
+                  if (!uTitle) setUTitle(f.name.replace(/\.(pdf|ppt|pptx|txt|md|mp4|mov|mp3)$/i, ""));
+                  const lower = f.name.toLowerCase();
+                  if (lower.endsWith(".ppt") || lower.endsWith(".pptx")) setUType("PPT");
+                  else if (lower.endsWith(".mp4") || lower.endsWith(".mov") || lower.endsWith(".mp3")) setUType("VIDEO");
+                  else setUType("PDF");
+                }
+              }}
+              className="sr-only"
+            />
+          </label>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[var(--fg-secondary)]">
+              {ar ? "أو الصق نص المحاضرة مباشرة:" : "Or paste lecture text directly:"}
+            </label>
+            <textarea
+              rows={4}
+              value={uRawText}
+              onChange={(e) => setURawText(e.target.value)}
+              placeholder={ar ? "الصق النص أو السلايدات هنا..." : "Paste lecture text here..."}
+              className="w-full rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)]/70 p-3.5 text-xs sm:text-sm text-[var(--fg-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+            />
+          </div>
+
+          {uError && (
+            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+              {uError}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={uLoading}
+            className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl brand-gradient text-sm font-bold text-white disabled:opacity-60"
+          >
+            {uLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>{uLoading ? (ar ? "جاري التحليل الشامل مع يوفو..." : "Analyzing...") : (ar ? "ابدأ التحليل والحفظ" : "Analyze & Save")}</span>
           </button>
         </form>
       </ModalPortal>
