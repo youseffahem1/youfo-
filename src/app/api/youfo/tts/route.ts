@@ -17,16 +17,16 @@ async function generateRecapScript(
 
   const prompt =
     locale === "ar"
-      ? `اكتب سكريبت بودكاست صوتي قصير وممتع وطبيعي جداً باللهجة السعودية البيضاء (بين 80 و140 كلمة فقط — لا تتجاوز 900 حرف أبداً) عشان يكون تلخيص أخير للمحاضرة قبل الاختبار. بدون أي إيموجي أو نجوم أو أقواس أو ماركداون أو نقاط، كأنك صديقك بالجامعة تشرح له الزبدة بسرعة وحماس.
+      ? `اكتب سكريبت تلخيص صوتي سريع، ممتع وطبيعي جداً باللهجة السعودية البيضاء (بين 220 و300 حرف فقط — جملتين إلى ثلاث جمل مركزة تعطي الزبدة كاملة للاختبار). بدون أي إيموجي أو نجوم أو أقواس أو ماركداون.
 
 عنوان المحاضرة: ${title}
-الملخص: ${summaryParagraph.slice(0, 1200)}
-أهم النقاط: ${summaryPoints.slice(0, 6).join(" | ")}`
-      : `Write a crisp, natural, friendly audio recap script (80-130 words max, plain spoken text only, no markdown or emojis).
+الملخص: ${summaryParagraph.slice(0, 900)}
+أهم النقاط: ${summaryPoints.slice(0, 5).join(" | ")}`
+      : `Write a crisp, punchy audio recap script (200-280 chars max, plain spoken text only, no markdown or emojis).
 
 Title: ${title}
-Summary: ${summaryParagraph.slice(0, 1200)}
-Key Points: ${summaryPoints.slice(0, 6).join(" | ")}`;
+Summary: ${summaryParagraph.slice(0, 900)}
+Key Points: ${summaryPoints.slice(0, 5).join(" | ")}`;
 
   try {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
       },
       body: JSON.stringify({
         model,
-        input: script.slice(0, 1200),
+        input: script.slice(0, 320),
         voice,
         response_format: "wav",
       }),
@@ -124,6 +124,15 @@ export async function POST(req: NextRequest) {
         script,
         error: "لتفعيل الصوت السعودي الحقيقي، اضغط رابط الموافقة على شروط الصوت مرة واحدة فقط.",
       }, { status: 400 });
+    }
+
+    if (res.status === 429 || errText.includes("rate_limit_exceeded")) {
+      return NextResponse.json({
+        ok: false,
+        code: "RATE_LIMIT",
+        script,
+        error: "وصلت الحد اليومي المجاني للصوت السعودي (3,600 حرف/يوم) — يتجدد تلقائياً خلال ساعات، وتقدر تقرأ التلخيص المكتوب بالأسفل الحين!",
+      }, { status: 429 });
     }
 
     return NextResponse.json({
