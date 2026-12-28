@@ -56,6 +56,55 @@ Key Points: ${summaryPoints.slice(0, 5).join(" | ")}`;
   return fallback;
 }
 
+async function synthesizeWithElevenLabs(
+  script: string,
+  locale: "ar" | "en",
+  requestedVoice: "fahad" | "noura" | "sultan" | "lulwa"
+): Promise<{ audioBase64: string; mimeType: string; voiceUsed: string } | null> {
+  const apiKey = (process.env.ELEVENLABS_API_KEY || "").trim();
+  if (!apiKey) return null;
+
+  // Use env override if provided; otherwise high-quality multilingual default voices
+  const isFemale = requestedVoice === "noura" || requestedVoice === "lulwa";
+  const voiceId = isFemale
+    ? (process.env.ELEVENLABS_VOICE_ID_FEMALE || "EXAVITQu4vr4xnSDxMaL").trim()
+    : (process.env.ELEVENLABS_VOICE_ID_MALE || process.env.ELEVENLABS_VOICE_ID || "pNInz6obpgDQGcFmaJgB").trim();
+
+  try {
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "xi-api-key": apiKey,
+        Accept: "audio/mpeg",
+      },
+      body: JSON.stringify({
+        text: script.slice(0, 1200),
+        model_id: process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2",
+        voice_settings: {
+          stability: 0.45,
+          similarity_boost: 0.78,
+          style: locale === "ar" ? 0.35 : 0.25,
+          use_speaker_boost: true,
+        },
+      }),
+    });
+
+    if (res.ok) {
+      const arrayBuf = await res.arrayBuffer();
+      if (arrayBuf.byteLength > 200) {
+        return {
+          audioBase64: Buffer.from(arrayBuf).toString("base64"),
+          mimeType: res.headers.get("content-type") || "audio/mpeg",
+          voiceUsed: isFemale ? "elevenlabs-noura" : "elevenlabs-fahad",
+        };
+      }
+    }
+  } catch {}
+
+  return null;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as {
@@ -74,11 +123,26 @@ export async function POST(req: NextRequest) {
 
     const script = await generateRecapScript(title, summaryParagraph, summaryPoints, locale);
 
+    // 1) Try ElevenLabs first (ultra-natural Arabic voice) if ELEVENLABS_API_KEY is configured
+    const elAudio = await synthesizeWithElevenLabs(script, locale, requestedVoice);
+    if (elAudio) {
+      return NextResponse.json({
+        ok: true,
+        script,
+        audioBase64: elAudio.audioBase64,
+        mimeType: elAudio.mimeType,
+        voiceUsed: elAudio.voiceUsed,
+        provider: "elevenlabs",
+        fallbackSpeech: false,
+      });
+    }
+
+    // 2) Fallback to Groq Saudi Orpheus voice
     if (!process.env.GROQ_API_KEY) {
       return NextResponse.json({
         ok: false,
         script,
-        error: "مفتاح الخدمة غير مضاف على السيرفر.",
+        error: "أضف ELEVENLABS_API_KEY أو GROQ_API_KEY في متغيرات البيئة.",
       }, { status: 503 });
     }
 
