@@ -24,7 +24,8 @@ export function AssistantDrawer({
   onClose: () => void;
   lecture: LectureItem;
 }) {
-  const { locale, dir, currentUser, consumeAiQuota, dailyLimitForUser, navigate } = useSystem();
+  const { locale, dir, currentUser, adminAuthed, consumeAiQuota, dailyLimitForUser, navigate } = useSystem();
+  const isUnlimited = adminAuthed || currentUser?.role === "admin";
   const t = getDict(locale);
 
   const [mounted, setMounted] = useState(false);
@@ -152,23 +153,30 @@ export function AssistantDrawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="no-print fixed inset-0 z-[100] bg-slate-950/50 backdrop-blur-sm"
+            className="no-print fixed inset-0 z-[100] bg-slate-950/45 backdrop-blur-md"
           />
           <motion.aside
-            initial={{ x: dir === "rtl" ? "-100%" : "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: dir === "rtl" ? "-100%" : "100%" }}
+            initial={{ x: dir === "rtl" ? "-100%" : "100%", opacity: 0.6 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: dir === "rtl" ? "-100%" : "100%", opacity: 0.6 }}
             transition={{ type: "spring", stiffness: 320, damping: 32 }}
-            className={`no-print fixed top-0 bottom-0 z-[101] flex h-[100dvh] w-full max-w-md flex-col card-surface shadow-2xl ${
-              dir === "rtl" ? "left-0" : "right-0"
+            className={`no-print fixed top-0 bottom-0 z-[101] flex h-[100dvh] w-full max-w-md flex-col overflow-hidden bg-white/70 dark:bg-[#07101f]/68 backdrop-blur-2xl shadow-[0_24px_80px_rgba(15,118,110,0.28)] ${
+              dir === "rtl"
+                ? "left-0 border-r border-white/35 dark:border-teal-400/20"
+                : "right-0 border-l border-white/35 dark:border-teal-400/20"
             }`}
             role="dialog"
             aria-modal="true"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 shrink-0">
+            {/* Ambient Neon Glass Glows */}
+            <div aria-hidden className="pointer-events-none absolute -top-20 -end-16 h-60 w-60 rounded-full bg-teal-400/25 blur-3xl" />
+            <div aria-hidden className="pointer-events-none absolute bottom-10 -start-16 h-56 w-56 rounded-full bg-blue-500/25 blur-3xl" />
+
+            <div className="relative flex items-center justify-between gap-3 border-b border-slate-900/10 dark:border-white/12 bg-white/40 dark:bg-white/[0.04] px-4 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3.5 shrink-0 backdrop-blur-xl">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl brand-gradient text-white">
+                <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl brand-gradient text-white shadow-[0_0_20px_rgba(20,184,166,0.45)]">
                   <Bot className="h-5 w-5" />
+                  <span className="absolute -bottom-0.5 -end-0.5 h-3 w-3 rounded-full border-2 border-white dark:border-slate-900 bg-emerald-400" />
                 </div>
                 <div className="min-w-0">
                   <div className="truncate font-display text-sm font-bold text-[var(--fg-primary)]">
@@ -182,19 +190,19 @@ export function AssistantDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl subtle-surface text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/55 dark:bg-white/10 text-[var(--fg-muted)] backdrop-blur-md hover:text-[var(--fg-primary)] hover:bg-white/80 dark:hover:bg-white/20 transition-colors"
                 aria-label="Close"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-subtle)] px-4 py-2 text-[11px]">
-              <span className="inline-flex items-center gap-1 font-semibold text-[var(--fg-secondary)] tabular-nums">
-                <Zap className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
-                {t.nav.quotaLabel}: {remaining}/{limit}
+            <div className="relative flex items-center justify-between border-b border-slate-900/8 dark:border-white/10 bg-white/30 dark:bg-white/[0.03] px-4 py-2 text-[11px] backdrop-blur-lg">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--fg-secondary)] tabular-nums">
+                <Zap className="h-3.5 w-3.5 text-teal-500" />
+                {t.nav.quotaLabel}: {isUnlimited ? "∞" : `${remaining}/${limit}`}
               </span>
-              {remaining === 0 && (
+              {!isUnlimited && remaining === 0 && (
                 <button
                   type="button"
                   onClick={() => {
@@ -210,31 +218,37 @@ export function AssistantDrawer({
 
             <div
               ref={scrollRef}
-              className="flex-1 overflow-y-auto overscroll-contain ps-4 pe-3 py-4 space-y-3 scroll-smooth"
+              className="relative flex-1 overflow-y-auto overscroll-contain ps-4 pe-3 py-4 space-y-3 scroll-smooth"
               style={{ scrollbarGutter: "stable" }}
             >
               {messages.map((m) => (
-                <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                <motion.div
+                  key={m.id}
+                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.22 }}
+                  className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                >
                   <div
-                    className={`max-w-[88%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed ${
+                    className={`max-w-[88%] whitespace-pre-line rounded-2xl px-4 py-3 text-xs sm:text-[13px] leading-relaxed backdrop-blur-xl ${
                       m.role === "user"
-                        ? "brand-gradient text-white"
-                        : "subtle-surface text-[var(--fg-primary)]"
+                        ? "brand-gradient text-white shadow-[0_8px_24px_rgba(20,184,166,0.28)] border border-white/20"
+                        : "border border-slate-900/10 dark:border-white/14 bg-white/65 dark:bg-white/[0.07] text-[var(--fg-primary)] shadow-[0_4px_20px_rgba(2,6,23,0.08)]"
                     }`}
                   >
                     {m.content}
                   </div>
-                </div>
+                </motion.div>
               ))}
               {loading && (
-                <div className="inline-flex items-center gap-2 rounded-2xl subtle-surface px-3.5 py-2 text-xs text-[var(--fg-muted)]">
-                  <Sparkles className="h-3.5 w-3.5 animate-pulse text-[var(--accent-primary)]" />
-                  <span>{locale === "ar" ? "جاري تحليل محتوى المحاضرة..." : "Analyzing lecture content..."}</span>
+                <div className="inline-flex items-center gap-2 rounded-2xl border border-teal-500/25 bg-white/60 dark:bg-white/[0.07] px-4 py-2.5 text-xs text-[var(--fg-secondary)] backdrop-blur-xl shadow-sm">
+                  <Sparkles className="h-3.5 w-3.5 animate-pulse text-teal-400" />
+                  <span>{locale === "ar" ? "يوفو يحلل ويكتب لك الرد..." : "Youfo is thinking..."}</span>
                 </div>
               )}
             </div>
 
-            <div className="border-t border-[var(--border-hairline)] px-4 pt-2.5 pb-1 shrink-0">
+            <div className="relative border-t border-slate-900/8 dark:border-white/10 bg-white/30 dark:bg-white/[0.03] px-4 pt-2.5 pb-1 shrink-0 backdrop-blur-xl">
               <div className="flex gap-1.5 overflow-x-auto pb-1 overscroll-contain">
                 {(locale === "ar"
                   ? ["لخصها بـ 3 نقاط", "بسطها كأني مبتدئ", "عطني مثال من الواقع", "اسألني سؤال فخ"]
@@ -244,7 +258,7 @@ export function AssistantDrawer({
                     key={chip}
                     type="button"
                     onClick={() => sendMessage(chip)}
-                    className="shrink-0 rounded-full subtle-surface px-3 py-1.5 text-[11px] font-semibold text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]"
+                    className="shrink-0 rounded-full border border-slate-900/10 dark:border-white/15 bg-white/60 dark:bg-white/[0.08] px-3 py-1.5 text-[11px] font-semibold text-[var(--fg-primary)] backdrop-blur-md hover:border-teal-400/50 hover:bg-teal-500/15 transition-colors"
                   >
                     {chip}
                   </button>
@@ -257,19 +271,19 @@ export function AssistantDrawer({
                 e.preventDefault();
                 sendMessage(input);
               }}
-              className="flex items-center gap-2 border-t border-[var(--border-hairline)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0"
+              className="relative flex items-center gap-2 border-t border-slate-900/10 dark:border-white/12 bg-white/45 dark:bg-white/[0.05] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 backdrop-blur-2xl"
             >
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={t.workspace.assistantPlaceholder}
-                className="h-10 flex-1 rounded-xl subtle-surface px-3 text-xs sm:text-sm text-[var(--fg-primary)] focus:outline-none"
+                className="h-11 flex-1 rounded-2xl border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-white/[0.08] px-4 text-xs sm:text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)] backdrop-blur-md focus:border-teal-400/60 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!input.trim() || loading}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl brand-gradient text-white disabled:opacity-45"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl brand-gradient text-white shadow-[0_0_20px_rgba(20,184,166,0.4)] hover:opacity-95 disabled:opacity-45 transition-opacity"
                 aria-label={t.workspace.assistantSend}
               >
                 <Send className="h-4 w-4" />

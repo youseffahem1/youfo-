@@ -44,8 +44,10 @@ export function DashboardView() {
     consumeAiQuota,
     attempts,
     dailyLimitForUser,
+    adminAuthed,
     navigate,
   } = useSystem();
+  const isUnlimited = adminAuthed || currentUser?.role === "admin";
   const t = getDict(locale);
 
   const [selectedCourseId, setSelectedCourseId] = useState<string>("all");
@@ -225,7 +227,7 @@ export function DashboardView() {
     { label: t.dashboard.totalLectures, value: `${lectures.length}`, Icon: BookOpen, tone: "text-teal-500 bg-teal-500/12", bar: Math.min(1, lectures.length / 10) },
     { label: t.dashboard.avgScore, value: `${avgScore}%`, Icon: Target, tone: "text-emerald-500 bg-emerald-500/12", bar: avgScore / 100 },
     { label: t.dashboard.quizzesTaken, value: `${attempts.length}`, Icon: Trophy, tone: "text-amber-500 bg-amber-500/12", bar: Math.min(1, attempts.length / 10) },
-    { label: t.dashboard.aiRemaining, value: `${remaining}/${limit}`, Icon: Zap, tone: "text-sky-500 bg-sky-500/12", bar: quotaPct },
+    { label: t.dashboard.aiRemaining, value: isUnlimited ? "∞" : `${remaining}/${limit}`, Icon: Zap, tone: "text-sky-500 bg-sky-500/12", bar: isUnlimited ? 1 : quotaPct },
   ];
 
   const fadeUp = (i: number) => ({
@@ -774,64 +776,102 @@ export function DashboardView() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="no-print fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-md"
+                className="no-print fixed inset-0 z-[120] flex items-center justify-center bg-[#040914]/82 p-4 backdrop-blur-xl"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Analysis in progress"
               >
+                <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
+                  <div className="yf-aurora absolute top-1/4 start-1/4 h-80 w-80 rounded-full bg-teal-500/28" />
+                  <div className="yf-aurora absolute bottom-1/4 end-1/4 h-72 w-72 rounded-full bg-blue-600/28" style={{ animationDelay: "-5s" }} />
+                </div>
+
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.94, y: 12 }}
+                  initial={{ opacity: 0, scale: 0.9, y: 18 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                  className="card-surface w-full max-w-md rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5"
+                  exit={{ opacity: 0, scale: 0.94, y: 12 }}
+                  transition={{ type: "spring", stiffness: 280, damping: 26 }}
+                  className="relative w-full max-w-md overflow-hidden rounded-[32px] border border-teal-400/30 bg-[#071122]/80 p-6 sm:p-8 text-white shadow-[0_30px_90px_rgba(20,184,166,0.3)] backdrop-blur-2xl space-y-5"
                 >
-                  <div className="flex items-center gap-4">
+                  {/* Neon Glowing Character Stage */}
+                  <div className="relative mx-auto flex h-44 w-44 items-center justify-center">
                     <motion.div
-                      animate={{ rotate: analysisStep >= 4 ? 0 : 360 }}
-                      transition={{ duration: 2.2, repeat: analysisStep >= 4 ? 0 : Infinity, ease: "linear" }}
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl brand-gradient text-white shadow-lg"
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
+                      className="absolute inset-0 rounded-full border border-dashed border-teal-400/50"
+                    />
+                    <motion.div
+                      animate={{ rotate: -360 }}
+                      transition={{ duration: 7, repeat: Infinity, ease: "linear" }}
+                      className="absolute inset-3 rounded-full border-2 border-transparent border-t-teal-300 border-b-blue-400 shadow-[0_0_24px_rgba(45,212,191,0.45)]"
+                    />
+                    <motion.div
+                      animate={{ scale: [1, 1.08, 1], opacity: [0.45, 0.75, 0.45] }}
+                      transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+                      className="absolute inset-5 rounded-full bg-gradient-to-tr from-teal-400/45 to-blue-500/45 blur-xl"
+                    />
+                    <motion.div
+                      animate={{ y: [0, -6, 0] }}
+                      transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
+                      className="relative h-28 w-28 overflow-hidden rounded-full border-2 border-teal-300/70 shadow-[0_0_32px_rgba(45,212,191,0.55)]"
                     >
-                      {analysisStep >= 4 ? (
-                        <CheckCircle2 className="h-6 w-6" />
-                      ) : (
-                        <Sparkles className="h-6 w-6" />
-                      )}
+                      <img
+                        src="/images/landing/saudi-neon-art.jpg"
+                        alt="Youfo analyzing"
+                        className="h-full w-full object-cover object-top"
+                        draggable={false}
+                      />
+                      <motion.div
+                        animate={{ y: ["-100%", "140%"] }}
+                        transition={{ duration: 2.1, repeat: Infinity, ease: "easeInOut" }}
+                        className="pointer-events-none absolute inset-x-0 h-8 bg-gradient-to-b from-transparent via-teal-300/45 to-transparent"
+                      />
                     </motion.div>
-                    <div className="min-w-0">
-                      <h3 className="font-display text-base sm:text-lg font-bold text-[var(--fg-primary)]">
-                        {analysisStep >= 4
-                          ? locale === "ar"
-                            ? "جهزت محاضرتك! جاري فتحها..."
-                            : "Lecture ready — opening now!"
-                          : locale === "ar"
-                            ? "يوفو قاعد يحلل محاضرتك..."
-                            : "Youfo is analyzing your lecture..."}
-                      </h3>
-                      <p className="truncate text-xs text-[var(--fg-muted)]">{uTitle || uFile}</p>
-                    </div>
+                    {analysisStep >= 4 && (
+                      <motion.span
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        className="absolute bottom-2 end-2 flex h-10 w-10 items-center justify-center rounded-full bg-emerald-400 text-slate-950 shadow-[0_0_20px_rgba(52,211,153,0.7)]"
+                      >
+                        <CheckCircle2 className="h-5 w-5" />
+                      </motion.span>
+                    )}
                   </div>
 
-                  <div className="h-1.5 w-full overflow-hidden rounded-full subtle-surface">
+                  <div className="text-center space-y-1">
+                    <h3 className="font-display text-lg sm:text-xl font-extrabold">
+                      {analysisStep >= 4
+                        ? locale === "ar"
+                          ? "جهزت محاضرتك بتلخيص شامل! ✨"
+                          : "Ready — opening your deep kit!"
+                        : locale === "ar"
+                          ? "يوفو قاعد يفكّك ويحلل محاضرتك..."
+                          : "Youfo is decoding your lecture..."}
+                    </h3>
+                    <p className="truncate text-xs text-teal-200/80">{uTitle || uFile}</p>
+                  </div>
+
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
                     <motion.div
-                      className="h-full origin-left rtl:origin-right rounded-full brand-gradient"
+                      className="h-full origin-left rtl:origin-right rounded-full bg-gradient-to-r from-teal-300 via-cyan-400 to-blue-500 shadow-[0_0_16px_rgba(45,212,191,0.8)]"
                       initial={{ scaleX: 0.08 }}
                       animate={{ scaleX: Math.min(1, (analysisStep + 1) / 5) }}
                       transition={{ duration: 0.45 }}
                     />
                   </div>
 
-                  <div className="space-y-2.5">
+                  <div className="space-y-2">
                     {(locale === "ar"
                       ? [
-                          "استخراج النص من الملف",
-                          "تحليل الأفكار والمفاهيم الأساسية",
-                          "بناء المخرجات الستة (ملخص، شرح، أمثلة، خريطة، بطاقات، اختبار)",
+                          "استخراج كامل النص والمفاهيم من الملف",
+                          "تفكيك الأفكار الرئيسية والربط بينها",
+                          "كتابة تلخيص عميق + 6 مخرجات تفاعلية",
                           "تخصيص التوصيات التكيفية على مستواك",
                         ]
                       : [
-                          "Extracting text from file",
-                          "Analyzing core concepts",
-                          "Building all 6 study outputs",
+                          "Extracting full text & structure",
+                          "Mapping core concepts & links",
+                          "Building deep summary + 6 study kits",
                           "Tailoring adaptive recommendations",
                         ]
                     ).map((label, idx) => {
@@ -840,20 +880,20 @@ export function DashboardView() {
                       return (
                         <div
                           key={idx}
-                          className={`flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold transition-colors ${
+                          className={`flex items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold backdrop-blur-md transition-colors ${
                             done
-                              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+                              ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-200"
                               : active
-                                ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--fg-primary)]"
-                                : "subtle-surface text-[var(--fg-muted)] opacity-65"
+                                ? "border-teal-400/55 bg-teal-500/20 text-white shadow-[0_0_16px_rgba(45,212,191,0.2)]"
+                                : "border-white/10 bg-white/[0.04] text-slate-400"
                           }`}
                         >
                           {done ? (
-                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+                            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-300" />
                           ) : active ? (
-                            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[var(--accent-primary)]" />
+                            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-teal-300" />
                           ) : (
-                            <span className="h-4 w-4 shrink-0 rounded-full border border-[var(--border-strong)]" />
+                            <span className="h-4 w-4 shrink-0 rounded-full border border-white/25" />
                           )}
                           <span>{label}</span>
                         </div>

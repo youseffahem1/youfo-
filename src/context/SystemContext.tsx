@@ -207,13 +207,15 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
 
   const dailyLimitForUser = useCallback(
     (u: UserAccount | null) => {
+      if (adminAuthed || u?.role === "admin") return 999999;
       if (!u) return settings.freeDailyLimit;
       return u.plan === "pro" ? settings.proDailyLimit : settings.freeDailyLimit;
     },
-    [settings.freeDailyLimit, settings.proDailyLimit]
+    [adminAuthed, settings.freeDailyLimit, settings.proDailyLimit]
   );
 
   const consumeAiQuota = useCallback(() => {
+    if (adminAuthed || currentUser?.role === "admin") return true;
     if (!currentUser) return true;
     const limit = dailyLimitForUser(currentUser);
     if (currentUser.aiUsedToday >= limit) return false;
@@ -223,7 +225,7 @@ export function SystemProvider({ children }: { children: React.ReactNode }) {
       )
     );
     return true;
-  }, [currentUser, dailyLimitForUser]);
+  }, [adminAuthed, currentUser, dailyLimitForUser]);
 
   const login = useCallback(
     (email: string) => {
