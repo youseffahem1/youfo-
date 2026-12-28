@@ -67,8 +67,8 @@ async function synthesizeWithElevenLabs(
   // Use env override if provided; otherwise high-quality multilingual default voices
   const isFemale = requestedVoice === "noura" || requestedVoice === "lulwa";
   const voiceId = isFemale
-    ? (process.env.ELEVENLABS_VOICE_ID_FEMALE || "EXAVITQu4vr4xnSDxMaL").trim()
-    : (process.env.ELEVENLABS_VOICE_ID_MALE || process.env.ELEVENLABS_VOICE_ID || "pNInz6obpgDQGcFmaJgB").trim();
+    ? (process.env.ELEVENLABS_VOICE_ID_FEMALE || "4uJbyDJGijiDphW2T3vP").trim()
+    : (process.env.ELEVENLABS_VOICE_ID_MALE || process.env.ELEVENLABS_VOICE_ID || "t9akNmCDhz230CEXOYmn").trim();
 
   try {
     const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
