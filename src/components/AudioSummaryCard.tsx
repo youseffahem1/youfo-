@@ -21,8 +21,10 @@ export function AudioSummaryCard({
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [useSpeechFallback, setUseSpeechFallback] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
+  const [voice, setVoice] = useState<"fahad" | "noura">("fahad");
   const [showScript, setShowScript] = useState(false);
   const [error, setError] = useState("");
+  const [termsUrl, setTermsUrl] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const stopAll = () => {
@@ -79,6 +81,7 @@ export function AudioSummaryCard({
 
   const handleGenerateOrToggle = async () => {
     setError("");
+    setTermsUrl(null);
 
     if (playing) {
       if (audioRef.current && !useSpeechFallback) {
@@ -112,43 +115,44 @@ export function AudioSummaryCard({
           summaryParagraph: lecture.summaryParagraph[locale],
           summaryPoints: lecture.summaryPoints.map((p) => p[locale]),
           locale,
+          voice,
         }),
       });
       const data = (await res.json()) as {
         ok?: boolean;
+        code?: string;
+        termsUrl?: string;
         script?: string;
         audioBase64?: string | null;
         mimeType?: string | null;
         fallbackSpeech?: boolean;
         error?: string;
       };
-      if (!res.ok || !data.ok || !data.script) {
-        setError(data.error || (ar ? "تعذر توليد التلخيص الصوتي." : "Failed to generate audio."));
+      if (data.script) setScript(data.script);
+      if (!res.ok || !data.ok || !data.audioBase64 || !data.mimeType) {
+        if (data.code === "TERMS_REQUIRED" && data.termsUrl) {
+          setTermsUrl(data.termsUrl);
+          setShowScript(true);
+        }
+        setError(data.error || (ar ? "تعذر توليد الصوت السعودي حالياً." : "Failed to generate Saudi audio."));
         return;
       }
 
-      setScript(data.script);
       setShowScript(true);
+      const binary = atob(data.audioBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const blob = new Blob([bytes], { type: data.mimeType });
+      const url = URL.createObjectURL(blob);
+      setAudioUrl(url);
+      setUseSpeechFallback(false);
 
-      if (data.audioBase64 && data.mimeType) {
-        const binary = atob(data.audioBase64);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        const blob = new Blob([bytes], { type: data.mimeType });
-        const url = URL.createObjectURL(blob);
-        setAudioUrl(url);
-        setUseSpeechFallback(false);
-
-        const audio = new Audio(url);
-        audio.playbackRate = speed;
-        audio.onended = () => setPlaying(false);
-        audioRef.current = audio;
-        await audio.play().catch(() => {});
-        setPlaying(true);
-      } else {
-        setUseSpeechFallback(true);
-        speakWithBrowser(data.script, speed);
-      }
+      const audio = new Audio(url);
+      audio.playbackRate = speed;
+      audio.onended = () => setPlaying(false);
+      audioRef.current = audio;
+      await audio.play().catch(() => {});
+      setPlaying(true);
     } catch {
       setError(ar ? "تعذر الاتصال بالخادم حالياً." : "Connection error.");
     } finally {
@@ -187,6 +191,30 @@ export function AudioSummaryCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {ar && (
+            <div className="inline-flex rounded-xl border border-white/15 bg-white/10 p-0.5 text-[11px] font-bold">
+              {(["fahad", "noura"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => {
+                    stopAll();
+                    setVoice(v);
+                    setAudioUrl((prev) => {
+                      if (prev) URL.revokeObjectURL(prev);
+                      return null;
+                    });
+                  }}
+                  className={`rounded-lg px-2.5 py-1.5 transition-colors ${
+                    voice === v ? "bg-teal-400 text-slate-950" : "text-slate-200 hover:text-white"
+                  }`}
+                >
+                  {v === "fahad" ? "فهد" : "نورة"}
+                </button>
+              ))}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={cycleSpeed}
@@ -261,8 +289,18 @@ export function AudioSummaryCard({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-3.5 py-2 text-xs text-rose-200">
-          {error}
+        <div className="space-y-2 rounded-xl border border-amber-400/35 bg-amber-500/15 px-4 py-3 text-xs text-amber-100">
+          <p className="font-semibold leading-relaxed">{error}</p>
+          {termsUrl && (
+            <a
+              href={termsUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center rounded-lg bg-amber-400 px-3 py-1.5 text-[11px] font-bold text-slate-950 hover:bg-amber-300"
+            >
+              {ar ? "تفعيل الصوت السعودي الحقيقي (ضغطة وحدة)" : "Enable Saudi Voice (1-click)"}
+            </a>
+          )}
         </div>
       )}
 

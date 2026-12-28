@@ -10,24 +10,23 @@ async function generateRecapScript(
 ): Promise<string> {
   const fallback =
     locale === "ar"
-      ? `هلا والله! هذا التلخيص الصوتي السريع والأخير لمحاضرة ${title}. ${summaryParagraph} وأهم النقاط اللي لازم تركز عليها للاختبار: ${summaryPoints.slice(0, 6).join(". ")}. وبس، الله يوفقك وتجيب الفل مارك!`
-      : `Welcome! Here is your final audio recap for ${title}. ${summaryParagraph} The key points to remember are: ${summaryPoints.slice(0, 6).join(". ")}. You've got this!`;
+      ? `هلا والله! هذا التلخيص الصوتي السريع لمحاضرة ${title}. الزبدة هي: ${summaryParagraph.slice(0, 350)}. وأهم النقاط اللي لازم تمسكها للاختبار: ${summaryPoints.slice(0, 4).join(". ")}. وبالتوفيق، وفالك الفل مارك!`
+      : `Welcome! Here is your final audio recap for ${title}. ${summaryParagraph.slice(0, 350)}. Key points: ${summaryPoints.slice(0, 4).join(". ")}.`;
 
   if (!process.env.GROQ_API_KEY) return fallback;
 
   const prompt =
     locale === "ar"
-      ? `اكتب سكريبت بودكاست صوتي مشوّق وواضح ومرتب بلهجة سعودية خفيفة وراقية (بين 120 و220 كلمة) ليكون "التلخيص الأخير" لمحاضرة جامعية قبل الاختبار. بدون رموز أو إيموجي أو تنسيق ماركداون أو نجوم أو أقواس لأن النص سيُقرأ بصوت بشري مباشر.
-ابدأ بترحيب حماسي قصير، ثم اشرح زبدة المحاضرة بسلاسة، ثم عدّد أهم النقاط التي تأتي في الاختبار، واختم بتشجيع خفيف.
+      ? `اكتب سكريبت بودكاست صوتي قصير وممتع وطبيعي جداً باللهجة السعودية البيضاء (بين 80 و140 كلمة فقط — لا تتجاوز 900 حرف أبداً) عشان يكون تلخيص أخير للمحاضرة قبل الاختبار. بدون أي إيموجي أو نجوم أو أقواس أو ماركداون أو نقاط، كأنك صديقك بالجامعة تشرح له الزبدة بسرعة وحماس.
 
 عنوان المحاضرة: ${title}
-الملخص: ${summaryParagraph}
-أهم النقاط: ${summaryPoints.slice(0, 10).join(" | ")}`
-      : `Write an engaging, clear audio podcast recap script (120-200 words) summarizing this university lecture right before an exam. Plain spoken text only — no markdown, no emojis, no bullets.
+الملخص: ${summaryParagraph.slice(0, 1200)}
+أهم النقاط: ${summaryPoints.slice(0, 6).join(" | ")}`
+      : `Write a crisp, natural, friendly audio recap script (80-130 words max, plain spoken text only, no markdown or emojis).
 
 Title: ${title}
-Summary: ${summaryParagraph}
-Key Points: ${summaryPoints.slice(0, 10).join(" | ")}`;
+Summary: ${summaryParagraph.slice(0, 1200)}
+Key Points: ${summaryPoints.slice(0, 6).join(" | ")}`;
 
   try {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
@@ -39,69 +38,22 @@ Key Points: ${summaryPoints.slice(0, 10).join(" | ")}`;
       body: JSON.stringify({
         model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
         messages: [{ role: "user", content: prompt }],
-        temperature: 0.5,
-        max_tokens: 900,
+        temperature: 0.55,
+        max_tokens: 700,
       }),
     });
     if (res.ok) {
       const json = await res.json();
       const text = String(json.choices?.[0]?.message?.content || "")
         .replace(/<think>[\s\S]*?<\/think>/gi, "")
-        .replace(/[*#_`~]/g, "")
+        .replace(/[*#_`~()[\]{}]/g, "")
+        .replace(/[\u{1F300}-\u{1FAFF}]/gu, "")
         .trim();
-      if (text.length >= 40) return text;
+      if (text.length >= 30) return text;
     }
   } catch {}
 
   return fallback;
-}
-
-async function synthesizeWithGroq(
-  script: string,
-  locale: "ar" | "en"
-): Promise<{ audioBase64: string; mimeType: string; voiceModel: string } | null> {
-  if (!process.env.GROQ_API_KEY) return null;
-
-  const candidates =
-    locale === "ar"
-      ? [
-          { model: "canopylabs/orpheus-arabic-saudi", voice: "fahad" },
-          { model: "canopylabs/orpheus-arabic-saudi", voice: "noura" },
-          { model: "playai-tts-arabic", voice: "Nasser-PlayAI" },
-          { model: "playai-tts-arabic", voice: "Amira-PlayAI" },
-        ]
-      : [
-          { model: "canopylabs/orpheus-v1-english", voice: "troy" },
-          { model: "playai-tts", voice: "Fritz-PlayAI" },
-        ];
-
-  for (const c of candidates) {
-    try {
-      const res = await fetch("https://api.groq.com/openai/v1/audio/speech", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
-        },
-        body: JSON.stringify({
-          model: c.model,
-          input: script.slice(0, 3800),
-          voice: c.voice,
-          response_format: "wav",
-        }),
-      });
-      if (res.ok) {
-        const arrayBuf = await res.arrayBuffer();
-        if (arrayBuf.byteLength > 200) {
-          const contentType = res.headers.get("content-type") || "audio/wav";
-          const base64 = Buffer.from(arrayBuf).toString("base64");
-          return { audioBase64: base64, mimeType: contentType, voiceModel: c.model };
-        }
-      }
-    } catch {}
-  }
-
-  return null;
 }
 
 export async function POST(req: NextRequest) {
@@ -111,33 +63,74 @@ export async function POST(req: NextRequest) {
       summaryParagraph?: string;
       summaryPoints?: string[];
       locale?: "ar" | "en";
+      voice?: "fahad" | "noura" | "sultan" | "lulwa";
     };
 
     const locale: "ar" | "en" = body.locale === "en" ? "en" : "ar";
     const title = (body.title || "").trim() || (locale === "ar" ? "المحاضرة" : "Lecture");
     const summaryParagraph = (body.summaryParagraph || "").trim();
     const summaryPoints = Array.isArray(body.summaryPoints) ? body.summaryPoints : [];
+    const requestedVoice = body.voice || "fahad";
 
     const script = await generateRecapScript(title, summaryParagraph, summaryPoints, locale);
-    const audio = await synthesizeWithGroq(script, locale);
 
-    if (audio) {
+    if (!process.env.GROQ_API_KEY) {
       return NextResponse.json({
-        ok: true,
+        ok: false,
         script,
-        audioBase64: audio.audioBase64,
-        mimeType: audio.mimeType,
-        fallbackSpeech: false,
-      });
+        error: "مفتاح الخدمة غير مضاف على السيرفر.",
+      }, { status: 503 });
+    }
+
+    const model = locale === "ar" ? "canopylabs/orpheus-arabic-saudi" : "canopylabs/orpheus-v1-english";
+    const voice = locale === "ar" ? requestedVoice : "troy";
+
+    const res = await fetch("https://api.groq.com/openai/v1/audio/speech", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${process.env.GROQ_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model,
+        input: script.slice(0, 1200),
+        voice,
+        response_format: "wav",
+      }),
+    });
+
+    if (res.ok) {
+      const arrayBuf = await res.arrayBuffer();
+      if (arrayBuf.byteLength > 200) {
+        const contentType = res.headers.get("content-type") || "audio/wav";
+        const base64 = Buffer.from(arrayBuf).toString("base64");
+        return NextResponse.json({
+          ok: true,
+          script,
+          audioBase64: base64,
+          mimeType: contentType,
+          voiceUsed: voice,
+          fallbackSpeech: false,
+        });
+      }
+    }
+
+    const errText = await res.text().catch(() => "");
+    if (errText.includes("model_terms_required")) {
+      return NextResponse.json({
+        ok: false,
+        code: "TERMS_REQUIRED",
+        termsUrl: "https://console.groq.com/playground?model=canopylabs%2Forpheus-arabic-saudi",
+        script,
+        error: "لتفعيل الصوت السعودي الحقيقي، اضغط رابط الموافقة على شروط الصوت مرة واحدة فقط.",
+      }, { status: 400 });
     }
 
     return NextResponse.json({
-      ok: true,
+      ok: false,
       script,
-      audioBase64: null,
-      mimeType: null,
-      fallbackSpeech: true,
-    });
+      error: "تعذر توليد الصوت السعودي حالياً — جرّب مرة ثانية.",
+    }, { status: 502 });
   } catch {
     return NextResponse.json(
       { ok: false, error: "تعذر إنشاء التلخيص الصوتي حالياً." },
