@@ -56,20 +56,20 @@ function buildFallbackLecture(
     .map((s) => s.trim())
     .filter((s) => s.length >= 20);
 
-  const keyPoints = (sentences.length > 0 ? sentences.slice(0, 4) : [rawText.slice(0, 220)]).map(
-    (s) => ({ ar: s.slice(0, 220), en: s.slice(0, 220) })
+  const keyPoints = (sentences.length > 0 ? sentences.slice(0, 10) : [rawText.slice(0, 260)]).map(
+    (s) => ({ ar: s.slice(0, 300), en: s.slice(0, 300) })
   );
 
   const summaryBody =
-    sentences.slice(0, 3).join(" ") ||
-    rawText.slice(0, 420) ||
+    sentences.slice(0, 9).join(" ") ||
+    rawText.slice(0, 1600) ||
     "تم استخراج محتوى الملف بنجاح.";
 
   const paragraphs = rawText
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter((p) => p.length > 30)
-    .slice(0, 3);
+    .slice(0, 6);
 
   const detailedSections = (paragraphs.length > 0 ? paragraphs : [summaryBody]).map((p, idx) => ({
     id: `sec-${idx + 1}`,
@@ -77,10 +77,10 @@ function buildFallbackLecture(
       ar: `القسم ${idx + 1} من المحاضرة`,
       en: `Section ${idx + 1}`,
     },
-    body: { ar: p.slice(0, 900), en: p.slice(0, 900) },
+    body: { ar: p.slice(0, 1600), en: p.slice(0, 1600) },
   }));
 
-  const cards = keyPoints.slice(0, 3).map((pt, idx) => ({
+  const cards = keyPoints.slice(0, 6).map((pt, idx) => ({
     id: `fc-${idx + 1}`,
     front: {
       ar: `ما الفكرة الأساسية في النقطة رقم ${idx + 1} من هذه المحاضرة؟`,
@@ -103,7 +103,7 @@ function buildFallbackLecture(
       ar: "تم استخراج النص الفعلي من ملفك وتنظيمه عبر «يوفو». يمكنك تغيير أسلوب العرض في أي وقت.",
       en: "Extracted directly from your file and structured by Youfo. Switch modes anytime.",
     },
-    summaryParagraph: { ar: summaryBody.slice(0, 600), en: summaryBody.slice(0, 600) },
+    summaryParagraph: { ar: summaryBody.slice(0, 1800), en: summaryBody.slice(0, 1800) },
     summaryPoints: keyPoints,
     detailedSections,
     examples: [
@@ -197,7 +197,7 @@ async function callLlmForJson(prompt: string): Promise<{ provider: string; data:
           model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
           messages: [{ role: "user", content: prompt }],
           temperature: 0.3,
-          max_tokens: 2800,
+          max_tokens: 6500,
         }),
       });
       if (res.ok) {
@@ -220,7 +220,7 @@ async function callLlmForJson(prompt: string): Promise<{ provider: string; data:
             contents: [{ role: "user", parts: [{ text: prompt }] }],
             generationConfig: {
               temperature: 0.3,
-              maxOutputTokens: 2800,
+              maxOutputTokens: 6500,
               responseMimeType: "application/json",
             },
           }),
@@ -247,7 +247,7 @@ async function callLlmForJson(prompt: string): Promise<{ provider: string; data:
           model: process.env.OPENROUTER_MODEL || "meta-llama/llama-3.3-70b-instruct:free",
           messages: [{ role: "user", content: prompt }],
           temperature: 0.3,
-          max_tokens: 2400,
+          max_tokens: 5500,
         }),
       });
       if (res.ok) {
@@ -273,7 +273,7 @@ async function callLlmForJson(prompt: string): Promise<{ provider: string; data:
             model: localModel,
             messages: [{ role: "user", content: prompt }],
             temperature: 0.3,
-            max_tokens: 2400,
+            max_tokens: 5500,
           }),
         });
         if (res.ok) {
@@ -366,30 +366,51 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const clipped = extractedText.slice(0, 14000);
-    const prompt = `أنت محلل أكاديمي ذكي للجامعات. حلّل نص المحاضرة التالي **بدقة والتزام تام بمحتوى النص فقط**، وأعد النتيجة بصيغة JSON صالحة تماماً بهذا الهيكل فقط (بدون أي شرح خارج الـ JSON):
+    const clipped = extractedText.slice(0, 28000);
+    const prompt = `أنت أستاذ جامعي خبير ومحلل أكاديمي محترف. مهمتك إعداد **تلخيص جامعي شامل ومعمّق جداً (Comprehensive Deep Summary)** لمحاضرة الطالب — لا أريد تلخيصاً مختصراً أو سطحياً أبداً! حلّل نص المحاضرة التالي **بدقة والتزام تام بمحتوى النص فقط**، وأعد النتيجة بصيغة JSON صالحة تماماً بهذا الهيكل فقط (بدون أي كلام خارج الـ JSON):
 {
-  "summaryParagraph": "ملخص وافٍ بالعربية الفصحى المبسطة",
-  "summaryPoints": ["نقطة 1", "نقطة 2", "نقطة 3", "نقطة 4"],
+  "summaryParagraph": "ملخص تنفيذي شامل وعميق من 3 إلى 4 فقرات غنية مفصولة بسطرين فارغين (حوالي 300 إلى 450 كلمة) يغطي الفكرة الرئيسية للمحاضرة، جميع المحاور والأطر والمفاهيم الأساسية، العلاقات بينها، وأهم ما يركز عليه الاختبار.",
+  "summaryPoints": [
+    "نقطة شاملة 1 تشرح المفهوم بوضوح مع سبب أهميته",
+    "نقطة شاملة 2 ...",
+    "..."
+  ],
   "detailedSections": [
-    { "heading": "عنوان القسم", "body": "شرح تفصيلي واضح", "keyPoint": "خلاصة مهمة" }
+    {
+      "heading": "عنوان القسم الأكاديمي",
+      "body": "شرح تفصيلي ووافٍ وعميق (فقرة إلى فقرتين غنيتين، 100 إلى 220 كلمة) يبسط الفكرة ويوضح تفاصيلها والخطوات أو الشروط أو المقارنات المذكورة في المحاضرة.",
+      "keyPoint": "الخلاصة الذهبية المركزة لهذا القسم"
+    }
   ],
   "examples": [
-    { "title": "عنوان المثال", "scenario": "الموقف", "solution": "الحل", "takeaway": "الدرس المستفاد" }
+    { "title": "عنوان المثال أو الحالة العملية", "scenario": "سيناريو واقعي واضح مرتبط بالمحتوى", "solution": "طريقة الحل أو التطبيق خطوة بخطوة", "takeaway": "الدرس المستفاد للاختبار والواقع" }
   ],
   "mindMap": [
-    { "id": "n1", "label": "الفكرة الرئيسية", "description": "وصف قصير", "tier": "root", "x": 50, "y": 18, "links": ["n2", "n3"] },
-    { "id": "n2", "label": "محور 1", "description": "وصف", "tier": "branch", "x": 25, "y": 60, "links": [] },
-    { "id": "n3", "label": "محور 2", "description": "وصف", "tier": "branch", "x": 75, "y": 60, "links": [] }
+    { "id": "n1", "label": "الفكرة الرئيسية", "description": "وصف مركز", "tier": "root", "x": 50, "y": 14, "links": ["n2", "n3", "n4"] },
+    { "id": "n2", "label": "محور 1", "description": "وصف", "tier": "branch", "x": 20, "y": 48, "links": ["n5"] },
+    { "id": "n3", "label": "محور 2", "description": "وصف", "tier": "branch", "x": 50, "y": 48, "links": ["n6"] },
+    { "id": "n4", "label": "محور 3", "description": "وصف", "tier": "branch", "x": 80, "y": 48, "links": ["n7"] },
+    { "id": "n5", "label": "فرع 1", "description": "تفصيل", "tier": "leaf", "x": 20, "y": 80, "links": [] },
+    { "id": "n6", "label": "فرع 2", "description": "تفصيل", "tier": "leaf", "x": 50, "y": 80, "links": [] },
+    { "id": "n7", "label": "فرع 3", "description": "تفصيل", "tier": "leaf", "x": 80, "y": 80, "links": [] }
   ],
   "flashcards": [
-    { "front": "السؤال", "back": "الإجابة", "topic": "الموضوع" }
+    { "front": "سؤال مراجعة دقيق", "back": "إجابة واضحة وشاملة", "topic": "الموضوع" }
   ],
   "quiz": [
-    { "question": "سؤال اختيار من متعدد", "options": ["خيار 1", "خيار 2", "خيار 3", "خيار 4"], "correctIndex": 0, "explanation": "التفسير" }
+    { "question": "سؤال اختيار من متعدد بمستوى اختبار جامعي", "options": ["خيار 1", "خيار 2", "خيار 3", "خيار 4"], "correctIndex": 0, "explanation": "تفسير علمي وافٍ يوضح لماذا الإجابة صحيحة" }
   ]
 }
-أنشئ على الأقل 2 detailedSections، 1-2 examples، 3-5 mindMap nodes، 3 flashcards، و3 quiz questions مبنية 100% من نص المحاضرة التالي:
+
+الشروط الإلزامية للكمية والجودة (لا تختصر):
+- summaryParagraph: 3 إلى 4 فقرات عميقة ومرتبطة تغطي كامل المحاضرة.
+- summaryPoints: من 8 إلى 12 نقطة مفصلة ومهمة (ليست جمل عامة قصيرة).
+- detailedSections: من 5 إلى 7 أقسام تفصيلية تشرح كل موضوع في النص بعمق.
+- examples: من 3 إلى 4 أمثلة تطبيقية واقعية.
+- mindMap: من 7 إلى 9 عقد مترابطة بإحداثيات متباعدة وواضحة.
+- flashcards: من 8 إلى 10 بطاقات تعليمية تغطي التعريفات والمقارنات والفروقات.
+- quiz: من 8 إلى 10 أسئلة اختبار جامعية متنوعة الصعوبة مع تفسير واضح.
+- اعتمد 100% على المعلومات الموجودة في نص المحاضرة التالي بدون اختلاق معلومات خارجية.
 
 عنوان المحاضرة: ${title}
 النص:

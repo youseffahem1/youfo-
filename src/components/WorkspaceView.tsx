@@ -222,9 +222,9 @@ export function WorkspaceView() {
           <h2 className="font-display text-lg font-bold text-[var(--fg-primary)]">
             {t.workspace.modes.summary}
           </h2>
-          <p className="text-sm sm:text-base leading-loose text-[var(--fg-secondary)]">
+          <div className="whitespace-pre-line text-sm sm:text-base leading-loose text-[var(--fg-secondary)]">
             {activeLecture.summaryParagraph[locale]}
-          </p>
+          </div>
           <div>
             <div className="mb-3 text-xs font-bold text-[var(--accent-primary)]">
               {t.workspace.summaryKeyPoints}

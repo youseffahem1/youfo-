@@ -3,14 +3,18 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const ADMIN_COOKIE_NAME = "youfo_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
-const DEFAULT_ADMIN_USER = "saz";
-const DEFAULT_ADMIN_PASS_SHA256 = "302ad20d4d1e404877b52a397bb35e527c863bd667b08ef2b2f5955d4aa702b2";
+
+export function isAdminConfigured(): boolean {
+  const user = (process.env.ADMIN_USERNAME || "").trim();
+  const pass = process.env.ADMIN_PASSWORD || "";
+  return Boolean(user.length > 0 && pass.length > 0);
+}
 
 function getSecret(): string {
   if (process.env.ADMIN_SESSION_SECRET && process.env.ADMIN_SESSION_SECRET.length >= 16) {
     return process.env.ADMIN_SESSION_SECRET;
   }
-  const seed = `${process.env.ADMIN_USERNAME || DEFAULT_ADMIN_USER}:${process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASS_SHA256}:${process.env.GROQ_API_KEY || "youfo-local-secret"}`;
+  const seed = `${process.env.ADMIN_USERNAME || ""}:${process.env.ADMIN_PASSWORD || ""}:${process.env.GROQ_API_KEY || ""}:youfo-session`;
   return createHash("sha256").update(seed).digest("hex");
 }
 
@@ -26,19 +30,18 @@ function safeEqualHex(a: string, b: string): boolean {
 }
 
 export function getAdminUsername(): string {
-  return (process.env.ADMIN_USERNAME || DEFAULT_ADMIN_USER).trim();
+  return (process.env.ADMIN_USERNAME || "").trim();
 }
 
 export function verifyAdminCredentials(username: string, password: string): boolean {
-  const u = username.trim().toLowerCase();
+  if (!isAdminConfigured()) return false;
   const expectedUser = getAdminUsername().toLowerCase();
-  if (!safeEqualHex(sha256Hex(u), sha256Hex(expectedUser))) {
-    return false;
-  }
-  const expectedPassHash = process.env.ADMIN_PASSWORD
-    ? sha256Hex(process.env.ADMIN_PASSWORD)
-    : DEFAULT_ADMIN_PASS_SHA256;
-  return safeEqualHex(sha256Hex(password), expectedPassHash);
+  const expectedPass = process.env.ADMIN_PASSWORD || "";
+  const inputUser = username.trim().toLowerCase();
+
+  const userOk = safeEqualHex(sha256Hex(inputUser), sha256Hex(expectedUser));
+  const passOk = safeEqualHex(sha256Hex(password), sha256Hex(expectedPass));
+  return userOk && passOk;
 }
 
 interface AdminSessionPayload {
@@ -63,7 +66,7 @@ export function createAdminToken(username: string): string {
 }
 
 export function verifyAdminToken(token: string | undefined): AdminSessionPayload | null {
-  if (!token || !token.includes(".")) return null;
+  if (!isAdminConfigured() || !token || !token.includes(".")) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [payloadB64, sig] = parts;
@@ -86,6 +89,12 @@ export function getAdminSession(req: NextRequest): AdminSessionPayload | null {
 }
 
 export function requireAdmin(req: NextRequest): NextResponse | null {
+  if (!isAdminConfigured()) {
+    return NextResponse.json(
+      { ok: false, error: "إعدادات الأدمن غير مفعّلة في متغيرات البيئة." },
+      { status: 503 }
+    );
+  }
   const session = getAdminSession(req);
   if (!session) {
     return NextResponse.json({ ok: false, error: "غير مصرح — يرجى تسجيل دخول الأدمن." }, { status: 401 });

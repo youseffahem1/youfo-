@@ -2,12 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   attachAdminCookie,
   getAdminUsername,
+  isAdminConfigured,
   verifyAdminCredentials,
 } from "@/lib/server/adminAuth";
 import { appendLog, readAdminDb, writeAdminDb } from "@/lib/server/adminStore";
 
 export async function POST(req: NextRequest) {
   try {
+    if (!isAdminConfigured()) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "إعدادات الدخول غير مهيأة على السيرفر — أضف ADMIN_USERNAME و ADMIN_PASSWORD في متغيرات البيئة.",
+        },
+        { status: 503 }
+      );
+    }
+
     const body = (await req.json()) as { username?: string; password?: string };
     const username = typeof body.username === "string" ? body.username : "";
     const password = typeof body.password === "string" ? body.password : "";
