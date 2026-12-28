@@ -71,9 +71,14 @@ async function synthesizeWithElevenLabs(
   if (!apiKey) return { ok: false, reason: "ELEVENLABS_API_KEY غير مضاف أو لم يتم عمل Redeploy." };
 
   const isFemale = requestedVoice === "noura" || requestedVoice === "lulwa";
-  const voiceId = isFemale
+  const customVoiceId = isFemale
     ? (process.env.ELEVENLABS_VOICE_ID_FEMALE || "4uJbyDJGijiDphW2T3vP").trim()
     : (process.env.ELEVENLABS_VOICE_ID_MALE || process.env.ELEVENLABS_VOICE_ID || "t9akNmCDhz230CEXOYmn").trim();
+  const freePremadeVoiceId = isFemale ? "EXAVITQu4vr4xnSDxMaL" : "pNInz6obpgDQGcFmaJgB";
+  const voiceCandidates =
+    customVoiceId === freePremadeVoiceId
+      ? [customVoiceId]
+      : [customVoiceId, freePremadeVoiceId];
 
   const models = [
     process.env.ELEVENLABS_MODEL_ID || "eleven_multilingual_v2",
@@ -81,49 +86,55 @@ async function synthesizeWithElevenLabs(
   ];
 
   let lastReason = "تعذر الاتصال بـ ElevenLabs.";
-  for (const modelId of models) {
-    try {
-      const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "xi-api-key": apiKey,
-          Accept: "audio/mpeg",
-        },
-        body: JSON.stringify({
-          text: script.slice(0, 1200),
-          model_id: modelId,
-          voice_settings: {
-            stability: 0.45,
-            similarity_boost: 0.78,
-            style: locale === "ar" ? 0.35 : 0.25,
-            use_speaker_boost: true,
+  for (const voiceId of voiceCandidates) {
+    let skipVoice = false;
+    for (const modelId of models) {
+      if (skipVoice) break;
+      try {
+        const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "xi-api-key": apiKey,
+            Accept: "audio/mpeg",
           },
-        }),
-      });
+          body: JSON.stringify({
+            text: script.slice(0, 1200),
+            model_id: modelId,
+            voice_settings: {
+              stability: 0.45,
+              similarity_boost: 0.78,
+              style: locale === "ar" ? 0.35 : 0.25,
+              use_speaker_boost: true,
+            },
+          }),
+        });
 
-      if (res.ok) {
-        const arrayBuf = await res.arrayBuffer();
-        if (arrayBuf.byteLength > 200) {
-          return {
-            ok: true,
-            audioBase64: Buffer.from(arrayBuf).toString("base64"),
-            mimeType: res.headers.get("content-type") || "audio/mpeg",
-            voiceUsed: isFemale ? "elevenlabs-noura" : "elevenlabs-fahad",
-          };
+        if (res.ok) {
+          const arrayBuf = await res.arrayBuffer();
+          if (arrayBuf.byteLength > 200) {
+            return {
+              ok: true,
+              audioBase64: Buffer.from(arrayBuf).toString("base64"),
+              mimeType: res.headers.get("content-type") || "audio/mpeg",
+              voiceUsed: isFemale ? "elevenlabs-noura" : "elevenlabs-fahad",
+            };
+          }
+        } else {
+          const errBody = await res.text().catch(() => "");
+          if (res.status === 401) {
+            return { ok: false, reason: "مفتاح ElevenLabs غير صالح أو بدون صلاحية Text to Speech (401)." };
+          }
+          if (res.status === 402 || errBody.includes("paid_plan_required") || errBody.includes("free_users_not_allowed")) {
+            lastReason = "صوت المكتبة يحتاج خطة مدفوعة عبر الـ API في ElevenLabs (402).";
+            skipVoice = true;
+            break;
+          }
+          lastReason = `ElevenLabs رد بحالة ${res.status}: ${errBody.slice(0, 140)}`;
         }
-      } else {
-        const errBody = await res.text().catch(() => "");
-        if (res.status === 401) {
-          return { ok: false, reason: "مفتاح ElevenLabs غير صالح أو بدون صلاحية Text to Speech (401)." };
-        }
-        if (res.status === 402 || errBody.includes("paid_plan_required") || errBody.includes("free_users_not_allowed")) {
-          return { ok: false, reason: "هذا الصوت من المكتبة يحتاج خطة مدفوعة عبر الـ API في ElevenLabs (402)." };
-        }
-        lastReason = `ElevenLabs رد بحالة ${res.status}: ${errBody.slice(0, 140)}`;
+      } catch {
+        lastReason = "تعذر الاتصال بخادم ElevenLabs.";
       }
-    } catch {
-      lastReason = "تعذر الاتصال بخادم ElevenLabs.";
     }
   }
 
